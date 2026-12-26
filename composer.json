@@ -17,6 +17,7 @@
         "process-timeout": 0
     },
     "scripts": {
-        "check": "php scripts/check.php"
+        "check": "php scripts/check.php",
+        "coverage": "vendor/bin/phpunit --testsuite Unit --coverage-text"
     }
 }

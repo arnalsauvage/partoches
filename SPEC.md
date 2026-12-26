@@ -80,11 +80,11 @@
 
 ## 5. ⚠️ Dettes & Zones Floues Repérées au Bootstrap Spec (À arbitrer / résorber)
 
-1. **Sécurité `src/public/api/publish_song.php`** : token Bearer `$SECRET_API_TOKEN` et URL `partoches.canopee-musique.fr` codés en dur, et requêtes `real_escape_string` au lieu de requêtes préparées → à paramétrer dans `params.ini` et passer en préparé.
-2. **Styles inline résiduels** : présents dans quelques vues historiques (`playlist.php`, `playlist_liste.php`, `playlist_voir.php`, `listeMedias.php`, `html.php::affichePochette`) → suivi dans `BACKLOG.md` (`#08`).
-3. **Requêtes `real_escape_string` historiques** : subsistent dans certains wrappers anciens (`Utilisateur.php`, `Songbook.php`, `Chanson.php`, `UtilisateurNote.php`) → suivi dans `BACKLOG.md` (`US-094`).
+1. ~~**Sécurité `src/public/api/publish_song.php`**~~ *(✅ Résorbée le 2026-12-27 : `PublishSongService`, token `params.ini`/ENV + `hash_equals`, URL dynamique `urlSite`, requêtes préparées, couvert par `tests/ApiEndpointsTest.php`.)*
+2. **Styles inline résiduels** : présents dans 41 vues historiques (`audit_orphelins_view.phtml`, `ChansonFormRenderer.php`, `songbook_liste.php`, etc.) → suivi dans `BACKLOG.md` (`#08`).
+3. **Requêtes `real_escape_string` historiques** : subsistent dans certains wrappers anciens (`Utilisateur.php`, `MediaRepository.php`, `LienUrl.php`, `Chanson.php`, `playlist.php`) → suivi dans `BACKLOG.md` (`US-094`).
 4. **Chiffrement réversible `Chiffrement.php`** : conservé pour rétrocompatibilité des comptes existants Top 5 & Canopée (clé statique) ; toute évolution vers `password_hash()` nécessitera une migration transparente à la connexion.
-5. **Vulnérabilités Dependabot** : 6 alertes signalées par GitHub sur `master` → suivi dans `BACKLOG.md` (`US-091`).
+5. **Vulnérabilités Dependabot** : 0 en prod (`npm audit --omit=dev`), 7 en devDependencies → suivi dans `BACKLOG.md` (`US-091`).
 
 ---
 

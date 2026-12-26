@@ -8,6 +8,14 @@ Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.c
 
 ### Ajouté
 - Adoption de la **Méthode Arnal v3.0 (*Spec-Driven & Agent-Ready*)** : création de `AGENTS.md`, `SPEC.md` + `docs/spec/`, `DECISIONS.md`, `BACKLOG.md` (racine), `CHANGELOG.md`, et boucle déterministe unifiée (`composer check`).
+- **Couverture de code réelle (`PCOV`)** : installation de `pcov` dans `Dockerfile`, configuration `<coverage>` dans `phpunit.xml` et commande `composer coverage`.
+- **Sécurisation & tests API Compagnon (`RG-25`)** : extraction SOLID de `PublishSongService` (token Bearer via ENV/`params.ini` + `hash_equals`, URL publique dynamique `urlSite`, requêtes préparées) et nouvelle suite `tests/ApiEndpointsTest.php` (5 tests).
+
+### Supprimé
+- **Purge de 72 fichiers de code mort** (~18 366 lignes) : anciennes bibliothèques `src/public/php/lib/fpdf/` et `fpdi/` (remplacées par Composer, `ADR-06`), 7 doublons Bootstrap legacy dans `js/` et `css/` (`ADR-05`), et 6 outils/scripts obsolètes (`audit_fichiers.php`, `audit_compare.php`, `cloc.php`, `documentChercheTest.php`, `testLogger.php`, `tunebat_scraper.php`).
+
+### Modifié
+- Éradication des 8 derniers `SELECT *` métier (`Document.php`, `Strum.php`, `playlist.php`) au profit de projections de colonnes nommées (`ADR-08`).
 
 ---
 

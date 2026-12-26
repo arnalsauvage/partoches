@@ -37,6 +37,9 @@
 # ✅ Boucle de validation complète (DOIT être 100 % verte avant tout CR de Démo)
 docker exec site-partoches composer check
 
+# Rapport de couverture de lignes réel (PCOV)
+docker exec site-partoches composer coverage
+
 # Détail des checks unitaires si besoin
 docker exec site-partoches vendor/bin/phpunit tests/
 docker exec site-partoches vendor/bin/phpunit tests/smoke/

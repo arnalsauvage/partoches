@@ -6,6 +6,12 @@
     <php>
         <const name="PHPUNIT_RUNNING" value="true"/>
     </php>
+    <coverage processUncoveredFiles="false">
+        <include>
+            <directory suffix=".php">src/public/php</directory>
+            <directory suffix=".php">src/public/api</directory>
+        </include>
+    </coverage>
     <testsuites>
         <testsuite name="Unit">
             <directory>tests</directory>

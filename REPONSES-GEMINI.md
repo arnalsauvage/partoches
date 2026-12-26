@@ -1,5 +1,23 @@
 # 🤠 Réponses & Actions — Django
 
+## Session du 27 Décembre 2026 — Purge Code Mort, PCOV Coverage & Sécurisation `publish_song.php`
+
+### 🎯 Demande
+Exécuter l'Option 1 (purge du code mort certain + derniers `SELECT *`) puis l'Option 2 (installation `PCOV` dans Docker pour mesurer la vraie couverture `%` + sécurisation & tests de `api/`).
+
+### 🛠️ Actions réalisées
+1. **Option 1 — Purge Code Mort & Fin des `SELECT *` (commit `e6b7e79`)** :
+   - Suppression de **72 fichiers morts** (**-18 366 lignes**) : `src/public/php/lib/fpdf/`, `src/public/php/lib/fpdi/` (remplacés par Composer `ADR-06`), 7 doublons Bootstrap legacy dans `js/`/`css/` (`ADR-05`), et 6 outils obsolètes (`audit_fichiers.php`, `audit_compare.php`, `cloc.php`, `documentChercheTest.php`, `testLogger.php`, `tunebat_scraper.php`).
+   - Éradication des 8 derniers `SELECT *` métier (`Document.php`, `Strum.php`, `playlist.php`) + mise à jour du mock `DocumentTest.php`.
+2. **Option 2 — Couverture réelle `PCOV` & Sécurisation API Compagnon (`RG-25`)** :
+   - Installation de `pcov` dans `Dockerfile` (image `partoches-web:latest` reconstruite en 8 s grâce à `.dockerignore`), ajout de `<coverage>` dans `phpunit.xml` et du script `composer coverage`.
+   - Extraction SOLID de `PublishSongService` (`src/public/php/api/PublishSongService.php`) + refonte de `src/public/api/publish_song.php` : token Bearer résolu via `PUBLISH_API_TOKEN` / `params.ini` avec `hash_equals()`, URL publique dynamique `urlSite`, requêtes préparées 100 % `prepare()`.
+   - Ajout de `tests/ApiEndpointsTest.php` (5 tests — `PublishSongService` couvert à **75,56 %**).
+   - Mise à jour Spec-First de `SPEC.md §5` et `docs/spec/04-medias-audio-proxy.md`, `AGENTS.md`, `CHANGELOG.md`.
+   - **Validation (`composer check` + `composer coverage`)** : 178 fichiers PHP lintés (0 erreur), **207 / 207 tests PHPUnit** (1 118 assertions), **56 / 56 Smoke Tests & HTML Lint** (626 assertions), couverture PCOV mesurée : **24,74 % lignes** (`2 399 / 9 695`) / **43,43 % méthodes** (`185 / 426`) sur le périmètre unitaire (services métier clés entre 58 % et 100 %).
+
+---
+
 ## Session du 26 Décembre 2026 — Adoption Méthode Arnal v3.0 (`US-089`, `[MODIF-CONSTITUTION]`) & Pré-prod Top 5 (`US-088`)
 
 ### 🎯 Demandes
