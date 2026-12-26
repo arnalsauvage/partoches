@@ -112,6 +112,28 @@ $(document).ready(function(){
         });
     });
 
+    // --- RÉGÉNÉRATION FAVICON DEPUIS LE LOGO ---
+    $(document).on('click', '#btnRegenFavicon', function(){
+        var btn = $(this);
+        var oldHtml = btn.html();
+        btn.prop('disabled', true).html('<span class="glyphicon glyphicon-refresh spin"></span> Génération...');
+        $.post('', {action: 'regenere_favicon'}, function(res){
+            if (res && res.ok) {
+                toastr.success(res.message);
+                $('#faviconPreviewImg').attr('src', res.url);
+                $('#faviconSourceLabel').text('Personnalisée (data/site/favicon.png — hors Git)');
+                $('link[rel="icon"]').attr('href', res.url).attr('type', 'image/png');
+            } else {
+                toastr.error((res && res.message) ? res.message : 'Erreur lors de la génération de la favicon.');
+            }
+            btn.prop('disabled', false).html(oldHtml);
+        }, 'json').fail(function(xhr){
+            var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Erreur technique lors de la génération de la favicon.';
+            toastr.error(msg);
+            btn.prop('disabled', false).html(oldHtml);
+        });
+    });
+
     // --- DIAGNOSTIC SYSTÈME ---
     $('#btnRunDiagDj').click(function(){
         $('#diagResDj').html('<div class="diag-loading-indicator"><span class="glyphicon glyphicon-refresh spin"></span> Analyse en cours...</div>');

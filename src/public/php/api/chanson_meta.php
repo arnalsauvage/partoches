@@ -27,6 +27,7 @@ try {
         exit;
     }
 
+    $baseUrl = !empty($_SESSION['urlSite']) ? rtrim((string)$_SESSION['urlSite'], '/') : 'https://partoches.canopee-musique.fr';
     echo json_encode([
         'id' => $chanson->getId(),
         'nom' => $chanson->getNom(),
@@ -35,7 +36,7 @@ try {
         'tempo' => $chanson->getTempo(),
         'tonalite' => $chanson->getTonalite(),
         'cover' => $chanson->getCover(),
-        'url_fiche' => "https://partoches.canopee-musique.fr/php/chanson/chanson_voir.php?id=" . $chanson->getId()
+        'url_fiche' => $baseUrl . "/php/chanson/chanson_voir.php?id=" . $chanson->getId()
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
 } catch (Exception $e) {

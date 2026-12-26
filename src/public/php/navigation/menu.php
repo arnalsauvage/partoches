@@ -72,10 +72,13 @@ $liensSongbook = ($privilege > $GLOBALS["PRIVILEGE_MEMBRE"])
     ? "<li><a href=\"../songbook/songbook_liste.php\">Songbooks</a></li>"
     : "<li><a href=\"../songbook/songbook-portfolio.php\">Songbooks</a></li>";
 
-// 5. Liens (Tous)
+// 5. Playlists (Tous en consultation ; création/édition réservées aux éditeurs/admins)
+$lienPlaylists = "<li><a href=\"../playlist/playlist_liste.php\">Playlists</a></li>";
+
+// 6. Liens (Tous)
 $lienLiens = "<li><a href=\"../liens/lienurl_liste.php\">Liens</a></li>";
 
-// 6. Outils (Tous)
+// 7. Outils (Tous)
 $lienOutils = <<<HTML
     <li>
         <a href="../../html/diagrammes/">
@@ -84,11 +87,10 @@ $lienOutils = <<<HTML
     </li>
 HTML;
 
-// 7. Utilisateurs (Admin / Editeur)
+// 8. Utilisateurs (Admin / Editeur)
 $liensAdminUsers = "";
 if ($privilege > $GLOBALS["PRIVILEGE_MEMBRE"]) {
-    $liensAdminUsers = "<li><a href=\"../playlist/playlist_liste.php\">Playlists</a></li>";
-    $liensAdminUsers .= "<li><a href=\"../utilisateur/utilisateur_liste.php\">Utilisateurs</a></li>";
+    $liensAdminUsers = "<li><a href=\"../utilisateur/utilisateur_liste.php\">Utilisateurs</a></li>";
 }
 
 // 8. Paramétrage (Admin)
@@ -186,6 +188,7 @@ $contenu .= <<<HTML
                 $lienChansons
                 $lienStrums
                 $liensSongbook
+                $lienPlaylists
                 $lienLiens
                 $lienOutils
                 $liensAdminUsers

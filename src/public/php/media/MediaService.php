@@ -204,7 +204,38 @@ class MediaService
     }
 
     /**
-     * Détecte si la requête provient d'un appel autorisé de l'application ateliers.canopee-musique.fr.
+     * Retourne l'origine autorisée pour le proxy externe (paramétrable dans params.ini : proxyAllowedOrigin).
+     * Mettre "none" dans params.ini pour désactiver sur une instance sans proxy externe (ex: Top 5).
+     */
+    public static function getAllowedProxyOrigin(): string
+    {
+        if (isset($_SESSION['proxyAllowedOrigin'])) {
+            $val = trim((string)$_SESSION['proxyAllowedOrigin']);
+            return (strtolower($val) === 'none') ? '' : $val;
+        }
+
+        $env = getenv('PROXY_ALLOWED_ORIGIN') ?: ($_ENV['PROXY_ALLOWED_ORIGIN'] ?? $_SERVER['PROXY_ALLOWED_ORIGIN'] ?? null);
+        if ($env !== null) {
+            $val = trim((string)$env);
+            return (strtolower($val) === 'none') ? '' : $val;
+        }
+
+        $iniPath = class_exists('FichierIni') ? FichierIni::getParamsIniPath() : null;
+        if ($iniPath && file_exists($iniPath)) {
+            $ini = new FichierIni();
+            $ini->m_load_fichier($iniPath);
+            $val = $ini->m_valeur('proxyAllowedOrigin', 'general');
+            if ($val !== null) {
+                $val = trim((string)$val);
+                return (strtolower($val) === 'none') ? '' : $val;
+            }
+        }
+
+        return 'https://ateliers.canopee-musique.fr';
+    }
+
+    /**
+     * Détecte si la requête provient d'un appel autorisé de l'application externe partenaire.
      */
     public static function estRequeteAteliersAutorisee(): bool
     {
@@ -245,11 +276,11 @@ class MediaService
             return true;
         }
 
-        // 4. Origine ou Referer issu de https://ateliers.canopee-musique.fr (requêtes navigateur directes des élèves)
+        // 4. Origine ou Referer issu du domaine partenaire autorisé (requêtes navigateur directes des élèves)
+        $allowedOrigin = self::getAllowedProxyOrigin();
         $referer = $_SERVER['HTTP_REFERER'] ?? '';
         $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-        if (str_starts_with($referer, 'https://ateliers.canopee-musique.fr') ||
-            str_starts_with($origin, 'https://ateliers.canopee-musique.fr')) {
+        if ($allowedOrigin !== '' && (str_starts_with($referer, $allowedOrigin) || str_starts_with($origin, $allowedOrigin))) {
             return true;
         }
 

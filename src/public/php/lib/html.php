@@ -147,6 +147,30 @@ if (!isset($FichierHtml)) {
         return envoieHead($titrePage, $feuilleCss);
     }
 
+    /**
+     * Génère les balises HTML <link> de favicon en privilégiant la favicon générée hors Git (data/site/favicon.png).
+     */
+    function getFaviconTagsHtml(string $publicUrl = '', string $relPath = ''): string
+    {
+        $publicDir = defined('PUBLIC_DIR') ? PUBLIC_DIR : dirname(__DIR__, 2);
+        $dataDir = defined('PUBLIC_DATA_DIR') ? PUBLIC_DATA_DIR : ($publicDir . '/data');
+        $customFav = $dataDir . '/site/favicon.png';
+        $customApple = $dataDir . '/site/apple-touch-icon.png';
+        $baseUrl = ($publicUrl !== '') ? rtrim($publicUrl, '/') . '/' : (($relPath !== '') ? $relPath : '/');
+
+        if (file_exists($customFav)) {
+            $vFav = filemtime($customFav) ?: time();
+            $tags = '<link rel="icon" type="image/png" href="' . $baseUrl . 'data/site/favicon.png?v=' . $vFav . '">';
+            if (file_exists($customApple)) {
+                $vApp = filemtime($customApple) ?: $vFav;
+                $tags .= "\n    " . '<link rel="apple-touch-icon" href="' . $baseUrl . 'data/site/apple-touch-icon.png?v=' . $vApp . '">';
+            }
+            return $tags;
+        }
+
+        return '<link rel="icon" href="' . $relPath . 'favicon.ico" type="image/x-icon">';
+    }
+
     function envoieHead($titrePage = "", $feuilleCss = "")
     {
         $siteTitle = $_SESSION['titreSite'] ?? 'Partoches Canopée';
@@ -159,6 +183,19 @@ if (!isset($FichierHtml)) {
         $vendorUrl = defined('VENDOR_URL') ? VENDOR_URL : "{$relPath}vendor";
         $publicUrl = defined('PUBLIC_URL') ? PUBLIC_URL : "{$relPath}";
 
+        // Gestion multi-thèmes (par défaut : canopee)
+        $themeSite = $_SESSION['themeSite'] ?? 'canopee';
+        $themeSite = preg_match('/^[a-z0-9_-]+$/i', (string)$themeSite) ? strtolower((string)$themeSite) : 'canopee';
+        $themeCssTag = "";
+        if ($themeSite !== 'canopee') {
+            $themeCssPath = (defined('PUBLIC_DIR') ? PUBLIC_DIR : dirname(__DIR__, 2)) . "/css/theme-{$themeSite}.css";
+            if (file_exists($themeCssPath)) {
+                $themeCssTag = "\n    <link rel=\"stylesheet\" type=\"text/css\" href=\"{$publicUrl}/css/theme-{$themeSite}.css?v=$v\">";
+            }
+        }
+        $bodyClass = "theme-{$themeSite}";
+        $faviconTags = getFaviconTagsHtml($publicUrl, $relPath);
+
         $head = <<<HTML
 <!doctype html>
 <html lang="fr">
@@ -166,18 +203,18 @@ if (!isset($FichierHtml)) {
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="icon" href="{$relPath}favicon.ico" type="image/x-icon">
+    {$faviconTags}
     
     <!-- Vendor CSS -->
     <link href="{$vendorUrl}/css/bootstrap.min.css" rel="stylesheet">
     <link href="{$vendorUrl}/css/jquery-ui.1.12.1.css" rel="stylesheet">
     <link href="{$vendorUrl}/css/toastr.min.css" rel="stylesheet" type="text/css">
     
-    <!-- Design System Canopée -->
+    <!-- Design System -->
     <link rel="stylesheet" type="text/css" href="{$publicUrl}/css/styles-communs.css?v=$v">
     <link rel="stylesheet" type="text/css" href="{$publicUrl}/css/composants-canopee.css?v=$v">
     <link rel="stylesheet" type="text/css" href="{$publicUrl}/css/params.css?v=$v">
-    <link rel="stylesheet" media="screen" type="text/css" title="resolution" href="$feuilleCss" />
+    <link rel="stylesheet" media="screen" type="text/css" title="resolution" href="$feuilleCss" />{$themeCssTag}
     
     <style>
         /* Django CSS Fix : On s'assure que le voile sombre ne reste jamais bloqué */
@@ -202,7 +239,7 @@ if (!isset($FichierHtml)) {
     
     <title>$fullTitle</title>
 </head>
-<body>
+<body class="$bodyClass">
 HTML;
         return $head;
     }
@@ -212,16 +249,13 @@ HTML;
         $footer = new Footer();
         $footerHtml = $footer->getHtml();
 
+        $titreCopyright = htmlspecialchars(!empty($_SESSION['titreSite']) ? $_SESSION['titreSite'] : 'Partoches Canopée', ENT_QUOTES, 'UTF-8');
+        $urlSiteFallback = htmlspecialchars(!empty($_SESSION['urlSite']) ? $_SESSION['urlSite'] : 'https://partoches.canopee-musique.fr', ENT_QUOTES, 'UTF-8');
+
         if (!$footerHtml) {
             $footerHtml = <<<HTML
-            Nom du club : 
-            <a href="http://www.top5.re" target="_blank">Site web</a> | 
-            <a href="https://padlet.com/top5asso/top5-atelier-d-butant-interm-diaire-wwiy3x9lz44a6vyx">padlet </a> | 
-            <a href="http://partoches.canopee-musique.fr" target="_blank">partoches</a>
-            <div class="footer-social-icons">
-                <a href="https://www.youtube.com/channel/UCFKyqYcs5cnML-EgPgYmwdg" target="_blank" title="YouTube"><img src="../../images/icones/youtube.png" width="32" alt="YouTube"></a>
-                <a href="https://twitter.com/top5ukeclub" target="_blank" title="Twitter"><img src="../../images/icones/socmark_twitter.png" width="32" alt="Twitter"></a>
-            </div>
+            {$titreCopyright} : 
+            <a href="{$urlSiteFallback}" target="_blank">Partoches</a>
 HTML;
         }
 
@@ -237,7 +271,7 @@ HTML;
             <span class="separator">|</span>
             <a href="../../html/merci.html" target="_blank">Mercis</a>
             <span class="separator">|</span>
-            <span>&copy; 2018 - 2026 Partoches Canopée</span>
+            <span>&copy; 2018 - 2026 {$titreCopyright}</span>
         </div>
     </div>
 </footer>

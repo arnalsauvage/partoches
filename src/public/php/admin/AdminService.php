@@ -265,6 +265,101 @@ class AdminService
     }
 
     /**
+     * Génère la favicon (64x64 PNG) et l'icône tactile (180x180 PNG) dans data/site/
+     * à partir du logo configuré dans params.ini (hors fichiers versionnés Git).
+     */
+    public function generateFaviconFromLogo(?string $logoFilename = null): array
+    {
+        if (!extension_loaded('gd')) {
+            throw new Exception("L'extension PHP GD est requise pour générer la favicon.");
+        }
+
+        if ($logoFilename === null || trim($logoFilename) === '') {
+            $iniPath = class_exists('FichierIni') ? FichierIni::getParamsIniPath() : (defined('CONF_DIR') ? CONF_DIR . '/params.ini' : dirname(__DIR__, 2) . '/data/conf/params.ini');
+            if (file_exists($iniPath)) {
+                $ini = new FichierIni();
+                $ini->m_load_fichier($iniPath);
+                $logoFilename = $ini->m_valeur('logoSite', 'general');
+            }
+        }
+
+        $logoFilename = basename(trim((string)($logoFilename ?: 'logo_site.png')));
+        $publicDir = defined('PUBLIC_DIR') ? PUBLIC_DIR : dirname(__DIR__, 2);
+        $sourcePath = $publicDir . '/images/navigation/' . $logoFilename;
+
+        if (!file_exists($sourcePath)) {
+            throw new Exception("Logo source introuvable : {$logoFilename}");
+        }
+
+        $info = @getimagesize($sourcePath);
+        if (!$info || empty($info['mime'])) {
+            throw new Exception("Format d'image non reconnu pour le logo : {$logoFilename}");
+        }
+
+        $srcImg = match ($info['mime']) {
+            'image/png'  => @imagecreatefrompng($sourcePath),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($sourcePath) : false,
+            'image/jpeg' => @imagecreatefromjpeg($sourcePath),
+            'image/gif'  => @imagecreatefromgif($sourcePath),
+            default      => false,
+        };
+
+        if (!$srcImg) {
+            throw new Exception("Impossible de charger le logo ({$info['mime']}) avec GD.");
+        }
+
+        $dataDir = defined('PUBLIC_DATA_DIR') ? PUBLIC_DATA_DIR : $publicDir . '/data';
+        $siteDir = $dataDir . '/site';
+        if (!is_dir($siteDir) && !mkdir($siteDir, 0775, true)) {
+            imagedestroy($srcImg);
+            throw new Exception("Impossible de créer le répertoire {$siteDir}.");
+        }
+
+        $srcW = imagesx($srcImg);
+        $srcH = imagesy($srcImg);
+        $targets = [
+            'favicon'     => ['file' => $siteDir . '/favicon.png', 'size' => 64],
+            'apple_touch' => ['file' => $siteDir . '/apple-touch-icon.png', 'size' => 180],
+        ];
+
+        foreach ($targets as $target) {
+            $size = $target['size'];
+            $canvas = imagecreatetruecolor($size, $size);
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+            $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+            imagefilledrectangle($canvas, 0, 0, $size, $size, $transparent);
+
+            $ratio = min($size / max(1, $srcW), $size / max(1, $srcH));
+            $dstW = max(1, (int)round($srcW * $ratio));
+            $dstH = max(1, (int)round($srcH * $ratio));
+            $dstX = (int)floor(($size - $dstW) / 2);
+            $dstY = (int)floor(($size - $dstH) / 2);
+
+            imagealphablending($canvas, true);
+            imagecopyresampled($canvas, $srcImg, $dstX, $dstY, 0, 0, $dstW, $dstH, $srcW, $srcH);
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+
+            if (!imagepng($canvas, $target['file'], 6)) {
+                imagedestroy($canvas);
+                imagedestroy($srcImg);
+                throw new Exception("Échec de l'écriture de " . basename($target['file']));
+            }
+            imagedestroy($canvas);
+        }
+
+        imagedestroy($srcImg);
+
+        return [
+            'source'      => $logoFilename,
+            'favicon'     => 'data/site/favicon.png',
+            'apple_touch' => 'data/site/apple-touch-icon.png',
+            'version'     => filemtime($siteDir . '/favicon.png') ?: time(),
+        ];
+    }
+
+    /**
      * Supprime récursivement un dossier.
      */
     private function rrmdir($dir) {

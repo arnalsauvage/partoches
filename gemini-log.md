@@ -1,5 +1,54 @@
 # 📝 Journal de Bord Gemini (Projet Partoches)
 
+### 📖 Résumé de la session (26 Décembre 2026 - Matin)
+- **🚀 Mise en Ligne Recette `https://v2.partoches.top5.re`, Favicon Dynamique Hors Git & Outil Diagrammes Canopée→Top 5** :
+    - **Déploiement & Migration Live sur Hostinger (`v2.partoches.top5.re`, dossier `/public_html/v2`, BDD `u715493341_partoches_v2`)** :
+        - Déploiement complet du socle v2 (884 fichiers, `theme-top5.css`, `logo-top5.png`, migrations `000`→`006`), sécurisation `.htaccess` (`Require all denied` sur `data/conf`, `data/logs`, `data/backups`, `data/database` — HTTP 403 vérifié).
+        - Synchronisation `rsync` serveur-à-serveur des médias v1 → v2 (1,6 Go `chansons`, 677 Mo `songbooks`, 596 Ko avatars).
+        - Exécution de `migrate_top5_v1_to_v2.php --ini=...` (enrichi pour lire `params.ini` via `FichierIni` sans exposer de mot de passe) : 6/6 migrations OK, 15/15 tables, 724 chansons, 2 785 documents, 86 songbooks, 372/372 strums résolus, 41 utilisateurs actifs, 187 `Vidéo` normalisés.
+        - Configuration DNS Cloudflare (`A v2.partoches -> 89.117.169.88`, DNS uniquement) + SSL Let's Encrypt Hostinger actif (`https://v2.partoches.top5.re/` HTTP 200).
+    - **Favicon Dynamique Hors Git (`AdminService::generateFaviconFromLogo`, `params.php`, `params_view.phtml`, `params.js`, `params.css`, `html.php`, `listeMedias.php`)** :
+        - Génération GD avec transparence de `data/site/favicon.png` (64×64) et `data/site/apple-touch-icon.png` (180×180) à partir du logo configuré (`logoSite`).
+        - Stockage dans `data/site/` (exclu de `.gitignore` et de `.github/workflows/ci-cd.yml`) pour qu'aucun déploiement Git/FTP n'écrase la favicon d'une association.
+        - Bouton **« Régénérer depuis le logo »** + aperçu live dans l'onglet Général de `params.php` (zéro style inline), servi en priorité via `getFaviconTagsHtml()`.
+        - Générée immédiatement sur `v2.partoches.top5.re` depuis `logo-top5.png` (HTTP 200 `image/png`).
+    - **Outil Diagrammes Moderne (`v2/html/diagrammes/`)** :
+        - Copie de la version moderne Canopée (`index.html`, `grille.html`, `accords.html`, `api/`, `assets/`, `Accords/`) en conservant le logo Canopée + ajout du bandeau de valorisation CSS **« Un outil proposé par Canopée Musique pour Top 5 — Club Ukulélé »** avec bouton de retour vers Partoches Top 5.
+    - **Fix Visibilité du Menu « Playlists » pour tous (`src/public/php/navigation/menu.php`)** :
+        - Le lien `Playlists` était imbriqué dans `if ($privilege > $GLOBALS["PRIVILEGE_MEMBRE"])` avec `Utilisateurs`, le rendant invisible aux visiteurs non connectés et aux membres simples alors que `playlist_liste.php` et `playlist_voir.php` sont déjà ouverts en lecture seule (boutons de création/édition protégés).
+        - Sortie de `$lienPlaylists` pour tous dans la barre de navigation (juste après `Songbooks`), déployé sur `v2.partoches.top5.re` et vérifié en navigation anonyme.
+    - **Fix Téléchargement Documents Office (`.docx`, `.doc`, `.odt`, `.pptx`, `.xlsx`, `.rtf`) dans `src/public/.htaccess`** :
+        - Cause racine : LiteSpeed sur Hostinger servait les `.docx` en `Content-Type: text/plain` + `X-Content-Type-Options: nosniff`, affichant le binaire `PK...` dans le navigateur au lieu de télécharger le fichier.
+        - Correctif déployé en local et sur `v2.partoches.top5.re` : ajout des `AddType` explicites (`mod_mime`) + `Header set Content-Disposition "attachment"` (`mod_headers`) vérifié en direct (`Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `Content-Disposition: attachment`).
+    - **Validation & Non-Régression** :
+        - Ajout de `testGenerateFaviconFromTop5LogoAndServeOutsideGit()` dans `tests/MultiInstanceThemeTest.php` (**6/6 tests OK**, 21 assertions).
+        - **56 / 56 Smoke Tests & HTML Lint validés** (622 assertions). *(Note locale : 199/200 sur PHPUnit suite à la recréation du conteneur local depuis l'image `partoches-web` sans couche `libwebp` — à reconstruire si besoin via `docker build`, sans impact prod Hostinger.)*
+
+### 📖 Résumé de la session (26 Décembre 2026 - Nuit)
+- **🎸 Montée de Version Top 5 (`partoche.top5.re`) — Socle Multi-Associations, Migration v1 → v2 & Identité Visuelle Top 5** :
+    - **Audit & Analyse Comparative (Dump Top 5 PHP 7.2 / MariaDB 12.3 vs Canopée v2)** :
+        - Volumétrie analysée sans aucune exposition de PII : 724 chansons, 2 785 documents, 86 songbooks, 155 strums, 372 liens strum (100 % résolubles), 196 liens URL, 1 985 notes, 41 utilisateurs (mots de passe nativement compatibles via `Chiffrement.php`).
+        - Écarts critiques identifiés : 4 tables manquantes (`playlist`, `lienchansonplaylist`, `auth_token`, `migrations`), colonnes manquantes sur `chanson` (`cover`, `publication`, `tonalite_originale`) et `strum` (`nom`, `swing`), casse minuscule `lienurl.nomtable`/`idtable` à aligner sur `nomTable`/`idTable`, et colonnes `char(64)`/`char(128)`/`tinytext` à élargir.
+    - **Lot 1 — Migration SQL Idempotente & Script CLI (`000_align_legacy_schema.sql`, `scripts/migrate_top5_v1_to_v2.php`)** :
+        - Création de `src/data/database/migrations/000_align_legacy_schema.sql` (100 % idempotent sur v1 comme v2) : ajout des colonnes manquantes, élargissement des types, renommage conditionnel `nomtable` → `nomTable` / `idtable` → `idTable`, et normalisation des types `lienurl` (`vidéo`/`Video`/URL égarée → `Vidéo`).
+        - Création du script CLI répétable `scripts/migrate_top5_v1_to_v2.php` appliquant `000` → `006`, enregistrant les versions dans `migrations`, et vérifiant l'intégrité post-migration sans PII.
+        - Répétition à blanc validée sur une base isolée Docker (`dbPartoches_top5_test`, supprimée après test) : 1er passage OK (6 migrations, 15/15 tables, 372/372 strums, 187 `Vidéo`), 2e passage 100 % idempotent, hydratation des modèles PHP v2 validée.
+    - **Lot 2 — Dé-hardcodage Multi-Associations (`configMysql.php`, `html.php`, `chanson_meta.php`, `MediaService.php`, `getdoc.php`)** :
+        - Chargement dynamique de `theme` (`$_SESSION['themeSite']`, défaut `canopee`) et `proxyAllowedOrigin` (`$_SESSION['proxyAllowedOrigin']`) depuis `params.ini`, avec protection défensive `chanson.cover` avant `publication` et email invité paramétrable via requête préparée.
+        - `chanson_meta.php` utilise désormais `$_SESSION['urlSite']` pour `url_fiche`.
+        - `MediaService::getAllowedProxyOrigin()` centralise l'origine proxy autorisée (avec valeur `none` pour la désactiver sur Top 5), utilisée aussi par `getdoc.php`.
+        - `envoieFooter()` utilise `$_SESSION['titreSite']` pour le copyright dynamique.
+    - **Lot 3 — Identité Visuelle Top 5 & Sélecteur de Thème (`theme-top5.css`, `logo-top5.png`, `params.php`, `listeMedias.php`)** :
+        - Intégration du logo dans `src/public/images/navigation/logo-top5.png`.
+        - Création de `src/public/css/theme-top5.css` basé sur la palette exacte du logo (Noir `#040101`/`#141212`, Jaune Or `#EEB91B`, Rouge `#EA1A22`, Blanc chaud `#FEF8F8`), chargé dynamiquement uniquement quand `theme = top5` (zéro impact sur Canopée, zéro `style="..."` inline).
+        - Ajout du sélecteur `Thème visuel` et du champ `Origine Proxy autorisée` dans l'onglet Général de `params.php`.
+    - **Lot 4 — Documentation Déploiement Hostinger** :
+        - Rédaction du guide clé en main `documentation/migration-top5-hostinger.md` (stratégie Blue/Green `v2.partoche.top5.re` en PHP 8.2, commandes SSH `rsync` + `mysqldump` + migration, recette et bascule avec rollback en 30 secondes).
+    - **Validation & Non-Régression** :
+        - Ajout de `tests/MultiInstanceThemeTest.php` (5 tests unitaires : thème par défaut Canopée, chargement Top 5, assainissement anti-traversal, copyright dynamique, origine proxy).
+        - **199 / 199 tests PHPUnit validés** (1 033 assertions, 2 skipped existants).
+        - **56 / 56 Smoke Tests & HTML Lint validés** (619 assertions, 100 % succès).
+
 ### 📖 Résumé de la session (11 Novembre 2026 - Soirée)
 - **⚡ US-085 — Sprint Technique « Clean Assoc BDD » — Lot 4 : Utilisateurs, Administration & Socle Technique (`Utilisateur`, `AdminService`, `BackupService`, `DataAuditService`, `Footer`, `compteur`, `configMysql`, `html`, `mysql`, `utilisateurBand_form`)** :
     - **Contexte & Objectif** :

@@ -96,7 +96,8 @@ if ((isset ($_GET ['doc'])) && (is_numeric($_GET ['doc']))) {
         exit();
     }
 
-    if (isset($_SERVER['HTTP_ORIGIN']) && str_starts_with($_SERVER['HTTP_ORIGIN'], 'https://ateliers.canopee-musique.fr')) {
+    $allowedOrigin = MediaService::getAllowedProxyOrigin();
+    if ($allowedOrigin !== '' && isset($_SERVER['HTTP_ORIGIN']) && str_starts_with($_SERVER['HTTP_ORIGIN'], $allowedOrigin)) {
         header("Access-Control-Allow-Origin: " . $_SERVER['HTTP_ORIGIN']);
         header("Access-Control-Allow-Credentials: true");
     }

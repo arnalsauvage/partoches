@@ -86,10 +86,24 @@ $idsMedias = MediaRepository::chercheTousLesMedias($itemsParPage, $offset, $filt
           href="../../css/canopee-medias.css?v=<?php echo filemtime(dirname(__DIR__, 2) . '/css/canopee-medias.css'); ?>">
     <link rel="stylesheet"
           href="../../css/django-admin.css?v=<?php echo filemtime(dirname(__DIR__, 2) . '/css/django-admin.css'); ?>">
-    <link rel="icon" href="../../favicon.ico" type="image/x-icon">
+    <?php
+    $themeSite = $_SESSION['themeSite'] ?? 'canopee';
+    $themeSite = preg_match('/^[a-z0-9_-]+$/i', (string)$themeSite) ? strtolower((string)$themeSite) : 'canopee';
+    $themeCssFile = dirname(__DIR__, 2) . "/css/theme-{$themeSite}.css";
+    if ($themeSite !== 'canopee' && file_exists($themeCssFile)) {
+        echo '<link rel="stylesheet" href="../../css/theme-' . htmlspecialchars($themeSite, ENT_QUOTES, 'UTF-8') . '.css?v=' . filemtime($themeCssFile) . '">';
+    }
+    ?>
+    <?php
+    if (function_exists('getFaviconTagsHtml')) {
+        echo getFaviconTagsHtml('', '../../');
+    } else {
+        echo '<link rel="icon" href="../../favicon.ico" type="image/x-icon">';
+    }
+    ?>
 </head>
 
-<body>
+<body class="theme-<?= htmlspecialchars($themeSite, ENT_QUOTES, 'UTF-8') ?>">
 <header class="header-global">
     <div class="info-cookies">
         <div class="cookie-banner" id="cookieBanner">

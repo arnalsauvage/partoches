@@ -47,4 +47,5 @@ cypress/screenshots/
 cypress/videos/
 scripts/check_*.php
 scripts/describe_*.php
+src/public/data/site/
 

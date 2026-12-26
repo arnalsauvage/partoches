@@ -523,3 +523,40 @@
     color: #777;
     margin-top: 4px;
 }
+
+
+/* --- FAVICON DYNAMIQUE (HORS GIT) --- */
+.favicon-config-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    background: #f8f6f2;
+    border: 1px dashed var(--c-marron-clair, #D2B48C);
+    border-radius: 6px;
+    flex-wrap: wrap;
+}
+
+.favicon-config-preview {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 2px;
+}
+
+.favicon-config-meta {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 160px;
+    font-size: 12px;
+}
+
+.favicon-config-status {
+    color: #666;
+    font-size: 11px;
+}

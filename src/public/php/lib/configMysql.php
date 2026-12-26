@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/FichierIni.php';
-require_once __DIR__ .'/mysql.php';
+require_once __DIR__ . '/mysql.php';
 
 // --- INCLUSION DE L'AUTOLOADER MAISON (Django) ---
 $autoloaderPaths = [
@@ -105,14 +105,25 @@ if (!isset($configMysql)) {
 
     $res_users = $mysqli->query("SELECT COUNT(*) AS total FROM utilisateur");
     if ($res_users && (int)($res_users->fetch_assoc()['total'] ?? 0) === 0) {
-
-
-        $mysqli->query("INSERT INTO utilisateur (id, login, mdp, prenom, nom, image, site, email, signature, dateDernierLogin, nbreLogins, privilege) VALUES (1, 'invite', '', 'Invité', 'Visiteur', 'utilisateur/defaut.png', '', 'invite@canopee.fr', '', NOW(), 0, 0)");
+        $inviteEmail = (isset($ini_objet) && $ini_objet->m_valeur("EmailAdmin", "general"))
+            ? $ini_objet->m_valeur("EmailAdmin", "general")
+            : 'invite@partoches.local';
+        $stmtInvite = $mysqli->prepare("INSERT INTO utilisateur (id, login, mdp, prenom, nom, image, site, email, signature, dateDernierLogin, nbreLogins, privilege) VALUES (1, 'invite', '', 'Invité', 'Visiteur', 'utilisateur/defaut.png', '', ?, '', NOW(), 0, 0)");
+        if ($stmtInvite) {
+            $stmtInvite->bind_param('s', $inviteEmail);
+            $stmtInvite->execute();
+            $stmtInvite->close();
+        }
     }
 
     $res_token = $mysqli->query("SHOW COLUMNS FROM utilisateur LIKE 'token_activation'");
     if ($res_token && $res_token->num_rows == 0) {
         $mysqli->query("ALTER TABLE utilisateur ADD COLUMN token_activation VARCHAR(255) NULL DEFAULT NULL AFTER privilege, ADD COLUMN est_actif TINYINT(1) NOT NULL DEFAULT 1 AFTER token_activation");
+    }
+
+    $res_cover = $mysqli->query("SHOW COLUMNS FROM chanson LIKE 'cover'");
+    if ($res_cover && $res_cover->num_rows == 0) {
+        $mysqli->query("ALTER TABLE chanson ADD COLUMN cover VARCHAR(255) DEFAULT NULL AFTER tonalite");
     }
 
     $res_django = $mysqli->query("SHOW COLUMNS FROM chanson LIKE 'publication'");
@@ -130,7 +141,7 @@ if (!isset($configMysql)) {
     // === CHARGEMENT DES PARAMÈTRES EN SESSION (Django) ===
     // On charge le fichier ini pour les paramètres de session, même si MySQL est géré par l'ENV
     if (!isset($ini_objet)) {
-        $fichier = dirname(__DIR__, 3) . "/data/conf/params.ini";
+        $fichier = class_exists('FichierIni') ? FichierIni::getParamsIniPath() : dirname(__DIR__, 3) . "/data/conf/params.ini";
         if (file_exists($fichier)) {
             $ini_objet = new FichierIni ();
             $ini_objet->m_load_fichier($fichier);
@@ -144,10 +155,14 @@ if (!isset($configMysql)) {
         $_SESSION['loginParam'] = $ini_objet->m_valeur("loginParam", "general");
         $_SESSION['urlSite'] = $ini_objet->m_valeur("urlSite", "general");
         $_SESSION['emailAdmin'] = $ini_objet->m_valeur("EmailAdmin", "general");
+        $themeVal = trim((string)($ini_objet->m_valeur("theme", "general") ?? ''));
+        $_SESSION['themeSite'] = preg_match('/^[a-z0-9_-]+$/i', $themeVal) ? strtolower($themeVal) : 'canopee';
+        $proxyOrigin = $ini_objet->m_valeur("proxyAllowedOrigin", "general");
+        if ($proxyOrigin !== null) {
+            $_SESSION['proxyAllowedOrigin'] = trim((string)$proxyOrigin);
+        }
     }
 }
-//	echo "connexion : $idconnect";
-//	return($idconnect);
 
 if (!function_exists('convertitDateJJMMAAAAversMySql')) {
     function convertitDateJJMMAAAAversMySql($date)

@@ -56,3 +56,22 @@ RewriteRule ^index\.html$ /php/songbook/songbook-portfolio.php
 
 # Réécriture des URL des articles  /chanson/([0-9]+)-([a-z0-9\-]+)$ /php/chanson_voir.php?id=$1
 RewriteRule ^chanson/([0-9]+)$ /php/chanson/chanson_voir.php?id=$1
+
+# Types MIME explicites pour les documents bureautiques (évite text/plain + nosniff sur LiteSpeed/Hostinger)
+<IfModule mod_mime.c>
+    AddType application/msword .doc
+    AddType application/vnd.openxmlformats-officedocument.wordprocessingml.document .docx
+    AddType application/vnd.oasis.opendocument.text .odt
+    AddType application/rtf .rtf
+    AddType application/vnd.ms-powerpoint .ppt
+    AddType application/vnd.openxmlformats-officedocument.presentationml.presentation .pptx
+    AddType application/vnd.ms-excel .xls
+    AddType application/vnd.openxmlformats-officedocument.spreadsheetml.sheet .xlsx
+</IfModule>
+
+# Forcer le téléchargement propre des fichiers bureautiques
+<IfModule mod_headers.c>
+    <FilesMatch "\.(doc|docx|odt|rtf|ppt|pptx|xls|xlsx)$">
+        Header set Content-Disposition "attachment"
+    </FilesMatch>
+</IfModule>

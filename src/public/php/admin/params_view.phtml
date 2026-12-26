@@ -36,6 +36,16 @@
                                 <img src="../../images/navigation/<?= $logoActuel ?>" class="img-thumbnail logo-config-preview" alt="Logo">
                                 <input type="file" name="logoSite" class="input-django">
                             </div>
+                            <div class="favicon-config-box">
+                                <img src="<?= $faviconPreviewUrl ?>" id="faviconPreviewImg" class="favicon-config-preview" alt="Favicon actuelle">
+                                <div class="favicon-config-meta">
+                                    <strong>Favicon du site</strong>
+                                    <span id="faviconSourceLabel" class="favicon-config-status"><?= $faviconSourceLabel ?></span>
+                                </div>
+                                <button type="button" id="btnRegenFavicon" class="btn btn-default btn-sm">
+                                    <span class="glyphicon glyphicon-refresh"></span> Régénérer depuis le logo
+                                </button>
+                            </div>
                             <?= $genFields1 ?>
                         </div>
                     </div>

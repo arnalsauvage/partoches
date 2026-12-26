@@ -109,6 +109,7 @@ jobs:
             data/songbooks/**
             data/utilisateurs/**
             data/backups/**
+            data/site/**
             data/temp/**
             data/logs/**
             src/data/conf/params.ini
