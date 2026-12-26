@@ -102,7 +102,7 @@ class DocumentTest extends TestCase
 
         $_SESSION['mysql']->expects($this->once())
             ->method('query')
-            ->with($this->stringContains("SELECT * FROM document WHERE document.id = '42'"))
+            ->with($this->stringContains("SELECT id, nom, tailleKo, date, version, nomTable, idTable, idUser, hits FROM document WHERE document.id = '42'"))
             ->willReturn($mockResult);
 
         $resultat = Document::chercheDocument($id);

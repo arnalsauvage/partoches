@@ -22,7 +22,7 @@ class Document
      */
     public static function chercheDocuments($critere, $valeur, $critereTri = 'nom', $bTriAscendant = true)
     {
-        $maRequete = "SELECT * FROM document WHERE $critere LIKE '$valeur' ORDER BY $critereTri";
+        $maRequete = "SELECT id, nom, tailleKo, date, version, nomTable, idTable, idUser, hits FROM document WHERE $critere LIKE '$valeur' ORDER BY $critereTri";
         $maRequete = !$bTriAscendant ? $maRequete . " DESC" : $maRequete . " ASC";
         $result = $_SESSION ['mysql']->query($maRequete) or die ("Problème cherchedocument #1 : " . $_SESSION ['mysql']->error);
         return $result;
@@ -33,7 +33,7 @@ class Document
      */
     public static function chercheDocument($id)
     {
-        $maRequete = "SELECT * FROM document WHERE document.id = '$id'";
+        $maRequete = "SELECT id, nom, tailleKo, date, version, nomTable, idTable, idUser, hits FROM document WHERE document.id = '$id'";
         $result = $_SESSION ['mysql']->query($maRequete) or die ("Problème cherchedocument #2 : " . $_SESSION ['mysql']->error);
         if (is_object($result) && method_exists($result, 'fetch_assoc')) {
             $ligne = $result->fetch_assoc();
@@ -47,7 +47,7 @@ class Document
      */
     public static function chercheDocumentNomTableId($nom, $table, $id)
     {
-        $maRequete = "SELECT * FROM document WHERE document.nom = '$nom' AND document.idTable = '$id' AND document.nomTable = '$table'";
+        $maRequete = "SELECT id, nom, tailleKo, date, version, nomTable, idTable, idUser, hits FROM document WHERE document.nom = '$nom' AND document.idTable = '$id' AND document.nomTable = '$table'";
         $result = $_SESSION ['mysql']->query($maRequete) or die ("Problème cherchedocument #3 : " . $_SESSION ['mysql']->error);
         if (is_object($result) && method_exists($result, 'fetch_assoc')) {
             $ligne = $result->fetch_assoc();
@@ -61,7 +61,7 @@ class Document
      */
     public static function chercheDocumentsTableId($table, $id)
     {
-        $maRequete = "SELECT * FROM document WHERE document.idTable = '$id' AND document.nomTable = '$table' ORDER BY document.id ASC";
+        $maRequete = "SELECT id, nom, tailleKo, date, version, nomTable, idTable, idUser, hits FROM document WHERE document.idTable = '$id' AND document.nomTable = '$table' ORDER BY document.id ASC";
         $result = $_SESSION ['mysql']->query($maRequete) or die ("Problème chercheDocumentsTableId #3 : " . $_SESSION ['mysql']->error);
         return ($result);
     }
@@ -243,7 +243,7 @@ class Document
 
     public static function imageTableId($table, $id)
     {
-        $maRequete = "SELECT * FROM document WHERE document.idTable = '$id' AND document.nomTable='$table' ";
+        $maRequete = "SELECT id, nom, tailleKo, date, version, nomTable, idTable, idUser, hits FROM document WHERE document.idTable = '$id' AND document.nomTable='$table' ";
         $maRequete .= " AND ( document.nom LIKE '%.png' OR document.nom LIKE '%.jpg' OR document.nom LIKE '%.webp')";
         $result = $_SESSION ['mysql']->query($maRequete) or die ("Problème imageSongbook #1 : " . $_SESSION ['mysql']->error);
         

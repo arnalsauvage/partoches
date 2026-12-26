@@ -257,7 +257,7 @@ function getMorceauxPlaylist($idPlaylist, $tri = 'ordre')
             }
         }
 
-        $sql = "SELECT c.* FROM chanson c $jointures WHERE " . implode(" AND ", $conditions) . " ORDER BY $orderBy";
+        $sql = "SELECT c.id, c.nom, c.interprete, c.annee, c.tempo, c.mesure, c.pulsation, c.datePub, c.idUser, c.hits, c.tonalite, c.cover, c.publication, c.tonalite_originale FROM chanson c $jointures WHERE " . implode(" AND ", $conditions) . " ORDER BY $orderBy";
         return $db->query($sql);
     } 
     
