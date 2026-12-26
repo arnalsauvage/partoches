@@ -5,6 +5,7 @@ const RESTAUREDOC = "RESTAUREDOC";
 const RENDOC = "RENDOC";
 const SUPPRFIC = "SUPPRFIC";
 const SUPPR = "SUPPR";
+const DUP = "DUP";
 const REGEN_THUMBS = "REGEN_THUMBS";
 const CHANSON = "chanson";
 $nomTable = CHANSON;
@@ -188,6 +189,22 @@ if ($id && $mode == SUPPR && $_SESSION [PRIVILEGE] > $GLOBALS["PRIVILEGE_EDITEUR
     $_chanson = Chanson::load($id);
     $_chanson->supprimeChansonBddFile();
     redirection($nomTable . "_liste.php");
+}
+
+//  3b - duplication chanson (réservée à l'administrateur)
+if ($id && $mode == DUP) {
+    if (estAdmin()) {
+        $selectedDocs = isset($_POST['doc_ids']) && is_array($_POST['doc_ids']) ? array_map('intval', $_POST['doc_ids']) : [];
+        $selectedStrums = isset($_POST['strum_ids']) && is_array($_POST['strum_ids']) ? array_map('intval', $_POST['strum_ids']) : [];
+        $selectedLiens = isset($_POST['lien_ids']) && is_array($_POST['lien_ids']) ? array_map('intval', $_POST['lien_ids']) : [];
+        $nouveauNom = isset($_POST['nom']) && trim($_POST['nom']) !== '' ? trim($_POST['nom']) : null;
+
+        $nouvelId = Chanson::dupliqueChanson((int)$id, $selectedDocs, $selectedStrums, $selectedLiens, $nouveauNom);
+        if ($nouvelId) {
+            redirection($nomTable . "_form.php?id=" . $nouvelId . "&msg=OK_DUP");
+        }
+    }
+    redirection($nomTable . "_liste.php?vue=liste");
 }
 
 //  4 - MAJ des infos depuis une API

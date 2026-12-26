@@ -41,6 +41,10 @@ function logueRecherche($critereCherche): void
 $contenuHtml = "<div class='container'> \n
   <div class='starter-template'> \n";
 
+if (isset($_GET['msg']) && $_GET['msg'] === 'OK_DUP') {
+    $contenuHtml .= "<script>$(function() { toastr.success('Chanson dupliquée avec succès !'); });</script>";
+}
+
 $contenuHtml .= entreBalise("Chansons", "H1");
 
 // 1. Initialisation des sessions par défaut
@@ -308,8 +312,14 @@ if ($_SESSION['vue'] == 'cartes') {
             $contenuHtml .= TblCellule($_chanson->getHits(), 1, 1, "alignerAdroite");
         }
 
-        if (estAdmin()) {
-            $contenuHtml .= TblCellule(boutonSuppression($chansonPost . "?id=$_id&mode=SUPPR", $iconePoubelle, $cheminImages));
+        if (aDroits($GLOBALS["PRIVILEGE_MEMBRE"])) {
+            $actions = "";
+            if (estAdmin()) {
+                $btnDupliquer = "<button type='button' class='btn btn-xs btn-default' title='Dupliquer la chanson' aria-label='Dupliquer' onclick='ouvrirModalDupliquer({$_id});'><i class='glyphicon glyphicon-duplicate'></i></button>";
+                $btnSupprimer = boutonSuppression($chansonPost . "?id=$_id&mode=SUPPR", $iconePoubelle, $cheminImages);
+                $actions = "<div class='btn-group btn-group-xs'>{$btnDupliquer}{$btnSupprimer}</div>";
+            }
+            $contenuHtml .= TblCellule($actions, 1, 1, CENTRER);
         }
         $contenuHtml .= TblFinLigne();
     }
@@ -325,6 +335,34 @@ $contenuHtml .= "</div>";
 
 if ($nbreChansonsTotal == 0) {
     $contenuHtml .= "Pas de résultat ... <BR><a href='?razFiltres' class='btn btn-lg btn-default'><span class='glyphicon glyphicon-plus'> </span> Supprimer les filtres et tris</a>\n";
+}
+
+if (estAdmin()) {
+    $vJs = time();
+    $contenuHtml .= <<<HTML
+<div class="modal fade" id="modalDupliquerChanson" tabindex="-1" role="dialog" aria-labelledby="modalDupliquerLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modal-django-content">
+            <div class="modal-header modal-django-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                <h4 class="modal-title modal-django-title" id="modalDupliquerLabel">
+                    <i class="glyphicon glyphicon-duplicate"></i> Dupliquer une chanson
+                </h4>
+            </div>
+            <div class="modal-body modal-django-body" id="modalDupliquerBody">
+                <!-- Chargé dynamiquement via AJAX -->
+            </div>
+            <div class="modal-footer modal-django-footer">
+                <button type="button" class="btn btn-default btn-modal-django btn-modal-django-cancel" data-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary btn-modal-django btn-modal-django-confirm" id="btnConfirmerDuplication" onclick="$('#formDupliquerChanson').submit();">
+                    <i class="glyphicon glyphicon-duplicate"></i> Dupliquer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="../../js/chanson_dupliquer.js?v={$vJs}"></script>
+HTML;
 }
 
 $contenuHtml .= "</div></div>\n";

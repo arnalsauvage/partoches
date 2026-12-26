@@ -49,6 +49,54 @@
         - **199 / 199 tests PHPUnit validés** (1 033 assertions, 2 skipped existants).
         - **56 / 56 Smoke Tests & HTML Lint validés** (619 assertions, 100 % succès).
 
+### 📖 Résumé de la session (13 Novembre 2026 - Soirée)
+- **⚡ US-087 — Affichage des playlists associées sur la page chanson (`chanson_voir`)** :
+    - **Contexte & Objectif** :
+        - Permettre aux visiteurs consultant une chanson (`chanson_voir.php`) de voir toutes les playlists dans lesquelles cette chanson est citée (`lienchansonplaylist`).
+        - Affichage clair de la vignette de la playlist (mosaïque, téléversement ou fallback visuel Canopée), du titre, avec lien direct au clic sur la vignette vers `playlist_voir.php?id={id}`.
+    - **Modifications Apportées** :
+        - **`ChansonRepository.php`** : Ajout de la méthode `getPlaylists(int $idChanson): ?mysqli_result` effectuant la jointure préparée `playlist` <-> `lienchansonplaylist`.
+        - **`ChansonService.php`** : Intégration des `$playlists` dans le jeu de données `$viewData` et ajout du helper `getPlaylistThumbnailUrl(array $pl): string` avec support des chemins relatifs web, mosaïques et fallbacks.
+        - **`chanson_voir_view.phtml`** : Ajout de la section « Playlists associées » sous forme de grille responsive de vignettes avec titre tronqué et lien vers `playlist_voir.php`.
+        - **`styles-communs.css`** : Classes Design System `.playlist-thumb`, `.playlist-img-voir`, `.playlist-thumb-placeholder`, `.playlist-caption-title` (0 style inline).
+        - **`tests/ChansonTest.php`** : Test unitaire `testChansonPlaylists()` validant la récupération des playlists d'une chanson, la résolution des URLs d'images et le nettoyage BDD.
+    - **Conformité & Standards** :
+        - Zéro attribut `style="..."` introduit (conformité Constitution).
+        - Requêtes préparées PDO / MySQLi.
+
+### 📖 Résumé de la session (13 Novembre 2026 - Fin d'après-midi)
+- **⚡ US-086 — Formulaire modal de duplication sélective d'une chanson (Réservé Admin)** :
+    - **Contexte & Objectif** :
+        - Évolution de l'US-086 : remplacer la duplication automatique par un formulaire modal interactif permettant à l'administrateur de personnaliser le titre et de cocher sélectivement les fichiers, les rythmiques et les liens à dupliquer (décochés par défaut).
+    - **Modifications Apportées** :
+        - **`chanson_dupliquer_modal_ajax.php`** : Contrôleur AJAX générant le formulaire de duplication dans une modale Bootstrap 3 avec champ titre, récapitulatif des attributs et 3 panneaux à cocher avec boutons « Tout cocher / Tout décocher ».
+        - **`src/public/js/chanson_dupliquer.js`** : Script client gérant l'ouverture dynamique via `ouvrirModalDupliquer(id)` et la sélection groupée via `cocherTous(classe, etat)`.
+        - **`Chanson.php`** : `Chanson::dupliqueChanson(int $idChanson, array $selectedDocIds = [], array $selectedStrumIds = [], array $selectedLienIds = [], ?string $nouveauNom = null): int` gérant la duplication sélective des fichiers (BDD + fichiers physiques sous `data/chansons/{newId}/`), strums et liens.
+        - **`chanson_post.php`** : Récupération des tableaux `doc_ids`, `strum_ids`, `lien_ids` et du titre personnalisé.
+        - **`chanson_liste.php`** : Appel de la modale au clic sur le bouton d'action et inclusion du markup modal + JS pour les admins.
+        - **`styles-communs.css`** : Classes CSS dédiées (`.dupliquer-btn-group-toggle`, `.dupliquer-item-label`, `.modal-duplication-loading`) garantissant zéro style inline.
+        - **`tests/ChansonTest.php`** : Test unitaire complet vérifiant les cas par défaut (zéro élément copié) et sélectif (éléments choisis copiés avec succès).
+    - **Conformité & Standards** :
+        - Zéro attribut `style="..."` introduit (conformité Constitution).
+        - Protection d'accès stricte `estAdmin()`.
+
+### 📖 Résumé de la session (13 Novembre 2026 - Après-midi)
+- **⚡ US-086 — Duplication d'une chanson en vue liste (Réservé Admin)** :
+    - **Contexte & Objectif** :
+        - Permettre à l'administrateur de dupliquer directement une chanson depuis la page de liste (`chanson_liste.php?vue=liste`).
+        - Publication immédiate de la copie avec l'ensemble de ses attributs musicaux (`nom`, `interprete`, `annee`, `tempo`, `mesure`, `pulsation`, `tonalite`, `tonaliteOriginale`, `cover`, `idUser`, `publication = 1`, `datePub` à aujourd'hui, `hits = 0`).
+        - Duplication automatique de tous les liens associés : URLs externes (`LienUrl`) et rythmiques (`LienStrumChanson`).
+        - Exclusion stricte de tous les documents attachés (aucune copie en BDD ni dans `data/chansons/`).
+    - **Modifications Apportées** :
+        - **`Chanson.php`** : Ajout de la méthode statique métier `Chanson::dupliqueChanson(int $idChanson): int`.
+        - **`chanson_post.php`** : Prise en charge du mode `mode=DUP` sécurisé par `estAdmin()`, avec redirection vers `chanson_form.php?id=$newId&msg=OK_DUP`.
+        - **`chanson_liste.php`** : Bouton d'action Dupliquer (`glyphicon-duplicate`) pour les administrateurs avec confirmation JS et groupement Bootstrap propre.
+        - **`ChansonFormNewRenderer.php` & `chanson_form_classic.php`** : Affichage du toast Toastr de confirmation `msg=OK_DUP`.
+        - **`tests/ChansonTest.php`** : Test unitaire `testDupliqueChanson()` vérifiant la copie des attributs, liens, strums et l'absence totale de documents attachés.
+    - **Conformité & Standards** :
+        - 0 style inline introduit (classes Bootstrap `btn-group btn-group-xs`).
+        - Protection d'accès stricte `estAdmin()`.
+
 ### 📖 Résumé de la session (11 Novembre 2026 - Soirée)
 - **⚡ US-085 — Sprint Technique « Clean Assoc BDD » — Lot 4 : Utilisateurs, Administration & Socle Technique (`Utilisateur`, `AdminService`, `BackupService`, `DataAuditService`, `Footer`, `compteur`, `configMysql`, `html`, `mysql`, `utilisateurBand_form`)** :
     - **Contexte & Objectif** :
