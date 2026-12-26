@@ -1,35 +1,64 @@
-# 🎶 Partoches Canopée
+# 🎸 Partoches — Gestion de Partitions, Playlists & Songbooks
 
-Bienvenue sur le projet **Partoches**, l'application web dédiée à la gestion et au partage de partitions pour les passionnés de musique (et particulièrement de Ukulélé ! 🎸). Initié en 2018, ce projet évolue vers des standards de développement modernes et une architecture robuste.
-
-## 🏗️ Architecture & Choix Techniques
-
-Le projet suit une mutation profonde vers les principes **SOLID** et une séparation stricte des préoccupations (SoC) :
-
-*   **Logic (PHP 8.2)** : Découpage par domaines fonctionnels (`chanson`, `playlist`, `admin`, `utilisateur`). Chaque domaine est orchestré par un contrôleur qui délègue la logique technique à des **Services** dédiés.
-*   **Data (MariaDB 11.7)** : La structure de la base de données est synchronisée entre le développement et la production via un moteur de **migrations SQL** automatisé.
-*   **UI/UX (Design System)** : Utilisation d'un **Design System "Canopée"** centralisé. Fini le style inline ! Toute l'apparence est pilotée par des feuilles de style thématiques (`params.css`, `composants-canopee.css`) et des composants réutilisables (`ComposantsUI.php`).
-*   **Containerisation** : Environnement de développement standardisé sous **Docker**, garantissant la parité entre les postes de travail et le serveur de production.
-
-## 🗂️ Structure du Projet
-
-*   `src/public/php/` : Cœur de l'application (Contrôleurs, Services).
-*   `src/public/css/` : Garde-robe du projet (Design System Canopée).
-*   `src/data/database/migrations/` : Historique des évolutions de la base de données.
-*   `tests/` : Suite de tests automatisés pour garantir la non-régression.
-
-## 🧪 Qualité & Validation
-
-La stabilité du site est assurée par un protocole rigoureux :
-*   **Smoke-Tests** : Une suite de 46 tests vérifie automatiquement le rendu HTML de chaque page du site pour garantir zéro "Parse Error".
-*   **Tests Unitaires** : Validation de la logique métier (Chiffrement, Algorithmes, etc.) via PHPUnit.
-*   **Linter Django** : Un script d'audit HTML interne traque les balises mal fermées et les erreurs de conformité W3C.
-
-## 🤖 Collaboration avec l'IA (Gemini/Django)
-
-Ce projet est activement maintenu et amélioré en collaboration avec **Gemini (alias Django)**, un agent IA spécialisé en ingénierie logicielle. 
-
-Le fichier **`GEMINI.MD`** à la racine sert de "Partition de Référence" pour l'IA. Il contient les conventions de codage, les chartes graphiques et les protocoles de validation spécifiques à respecter pour chaque nouveau solo de code.
+Application web **multi-associations** dédiée à la gestion, l'écoute pédagogique et le partage de partitions (ukulélé, guitare, chant…), déployée pour **Canopée Musique** (`partoches.canopee-musique.fr`) et **Top 5 — Club Ukulélé** (`partoches.top5.re`).
 
 ---
-*🎼 "Accorder le code pour que la musique soit parfaite."* 🎷🤘✨
+
+## 🧭 Repères & Documentation (Méthode Arnal v3.0)
+
+| Document | Rôle |
+|---|---|
+| [`AGENTS.md`](./AGENTS.md) | Carte d'embarquement IA (< 80 lignes) : architecture, commandes de check, invariants |
+| [`SPEC.md`](./SPEC.md) + `docs/spec/` | **Spécification vivante** (source de vérité métier, règles `RG-xx`, contrats API/BDD) |
+| [`DECISIONS.md`](./DECISIONS.md) | Journal des décisions d'architecture (Mini-ADR `ADR-01` → `ADR-10`) |
+| [`BACKLOG.md`](./BACKLOG.md) | Priorités produit & techniques |
+| [`CHANGELOG.md`](./CHANGELOG.md) | Historique chronologique des versions livrées |
+| [`REPONSES-GEMINI.md`](./REPONSES-GEMINI.md) | Journal de bord humain des sessions & CR de Démo |
+
+---
+
+## 🏗️ Stack Technique
+
+- **Backend** : PHP 8.2 vanilla (architecture SOLID Contrôleur / Service / Vue `.phtml`, sans framework)
+- **Base de données** : MariaDB 11.7 / 12 (`mysqli` / PDO natif, migrations SQL numérotées `000` → `006`)
+- **Frontend** : HTML5, CSS3 (Design System Canopée + surcharge multi-thèmes `theme-top5.css`), JS vanilla + jQuery / Bootstrap 3
+- **PDF & Médias** : TCPDF + FPDI + Ghostscript, extension GD (vignettes WebP, mosaïques NxN HSL, favicon dynamique hors Git)
+- **Environnement & Qualité** : Docker (`site-partoches`, `my-mariadb`), PHPUnit, Smoke Tests + HTML Lint, Cypress E2E, CI/CD GitHub Actions
+
+---
+
+## 🚀 Démarrage Rapide (Local Docker)
+
+### Prérequis
+- Docker & Docker Compose (WSL2 sur Windows ou Docker natif Linux/macOS)
+- Node.js (uniquement pour la vérification syntaxique JS et Cypress)
+
+### Lancement
+```bash
+# Construire et démarrer la stack locale (web :8080, MariaDB, phpMyAdmin :8081)
+docker compose up -d --build
+```
+
+Accès locaux :
+- Application : `http://localhost:8080/`
+- Administration : `http://localhost:8080/php/admin/params.php`
+- phpMyAdmin : `http://localhost:8081/`
+
+---
+
+## ✅ Boucle de Vérification Déterministe
+
+```bash
+# Lance toute la chaîne : lint PHP + lint JS + tests unitaires PHPUnit + Smoke Tests / HTML Lint
+docker exec site-partoches composer check
+```
+
+---
+
+## 🌍 Multi-Associations & Déploiement
+
+Un seul dépôt Git alimente toutes les instances. Chaque association isole sa configuration dans `data/conf/params.ini` (`titreSite`, `urlSite`, `logoSite`, `theme = canopee|top5`, `proxyAllowedOrigin`) et ses médias/favicons dans `data/` (exclu de Git et des déploiements FTP).
+
+- Déploiement Canopée : automatique sur push `master` via [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml) (voir [`documentation/politique-de-deploiement.md`](./documentation/politique-de-deploiement.md)).
+- Montée de version Top 5 : voir [`documentation/migration-top5-hostinger.md`](./documentation/migration-top5-hostinger.md).
+- Ressources lourdes & sauvegardes externes : `\\nassauvage\home\Projects\partoches\`.

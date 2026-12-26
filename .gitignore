@@ -47,5 +47,16 @@ cypress/screenshots/
 cypress/videos/
 scripts/check_*.php
 scripts/describe_*.php
-src/public/data/site/
+/scratch/
+/rendered_html/
+/src/public/data/chansons/
+/src/public/data/songbooks/
+/src/public/data/playlists/
+/src/public/data/utilisateurs/
+/src/public/data/backups/
+/src/public/data/temp/
+/src/public/data/logs/
+/src/public/data/site/
+audit-partoches-*.csv
+.~lock.*
 

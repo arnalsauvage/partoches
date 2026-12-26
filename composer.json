@@ -12,5 +12,11 @@
         "psr-4": {
             "Partoches\\": "src/"
         }
+    },
+    "config": {
+        "process-timeout": 0
+    },
+    "scripts": {
+        "check": "php scripts/check.php"
     }
 }

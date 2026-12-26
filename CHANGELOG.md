@@ -1,0 +1,84 @@
+# 🗓️ CHANGELOG — Projet Partoches
+
+Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+
+---
+
+## [Unreleased]
+
+### Ajouté
+- Adoption de la **Méthode Arnal v3.0 (*Spec-Driven & Agent-Ready*)** : création de `AGENTS.md`, `SPEC.md` + `docs/spec/`, `DECISIONS.md`, `BACKLOG.md` (racine), `CHANGELOG.md`, et boucle déterministe unifiée (`composer check`).
+
+---
+
+## [2.5.0] — 2026-12-26
+
+### Ajouté
+- **Architecture Multi-Associations (`ADR-09`)** : un seul code source Git pour Canopée Musique et Top 5 Club Ukulélé, piloté par `params.ini` (`theme`, `proxyAllowedOrigin`, `titreSite`, `urlSite`, `logoSite`).
+- **Identité visuelle Top 5 (`theme-top5.css` + `logo-top5.png`)** : palette officielle Noir `#040101`/`#141212`, Jaune Or `#EEB91B`, Rouge `#EA1A22`, Blanc chaud `#FEF8F8` + sélecteur de thème dans `params.php`.
+- **Favicon dynamique hors Git (`ADR-10`)** : génération GD `64×64` + `apple-touch-icon` `180×180` dans `data/site/` depuis l'administration (`AdminService::generateFaviconFromLogo()`), exclue de Git et du déploiement FTP.
+- **Migration Top 5 v1 → v2** : migration SQL idempotente `000_align_legacy_schema.sql`, script CLI répétable `scripts/migrate_top5_v1_to_v2.php` (mode `--ini=`), et guide Hostinger Blue/Green (`documentation/migration-top5-hostinger.md`).
+- **Pré-production Top 5 en ligne** : déploiement complet et migration de 724 chansons, 2 785 documents, 86 songbooks, 372 strums et 41 comptes sur `https://v2.partoches.top5.re/` avec atelier Diagrammes moderne (*« Un outil proposé par Canopée Musique pour Top 5 »*).
+- Suite de tests unitaires `tests/MultiInstanceThemeTest.php` (6 tests).
+
+### Corrigé
+- **Menu « Playlists »** : rendu visible à tous les visiteurs et membres dans `menu.php` (les actions d'édition restent réservées aux éditeurs/admins).
+- **Téléchargement des fichiers Office (`.docx`, `.doc`, `.odt`, `.pptx`, `.xlsx`, `.rtf`)** : déclaration des types MIME explicites et `Content-Disposition: attachment` dans `src/public/.htaccess` (résout l'affichage binaire `PK...` sous LiteSpeed/Hostinger).
+- **Auto-migration défensive `configMysql.php`** : vérification de `chanson.cover` avant `chanson.publication`.
+
+---
+
+## [2.4.0] — 2026-11-13
+
+### Ajouté
+- **US-087** : Affichage des playlists associées sur la fiche chanson (`chanson_voir.php`) avec vignettes cliquables et tests unitaires.
+- **US-086** : Duplication sélective d'une chanson via modale interactive réservée aux administrateurs (choix des documents, strums, liens et titre).
+- **API Compagnon** : endpoints `publish_song.php` (publication par défaut en brouillon) et `get_cover`.
+
+---
+
+## [2.3.0] — 2026-11-11
+
+### Ajouté
+- **US-085 — Clean Assoc BDD** : éradication à 100 % de `fetch_row()` et `SELECT *` dans `src/public/php/` au profit de projections nommées `fetch_assoc()`.
+- **US-084** : Mosaïques multi-formats NxN (2×2 à 5×5) et harmonisation chromatique HSL (Arc-en-ciel, Luminosité, Chaud/Froid) avec prévisualisation AJAX pour les playlists.
+- **US-083** : Recherche autocomplétée prédictive de morceaux pour playlist (dès 4 caractères) et téléversement sécurisé d'illustration personnalisée.
+- Génération automatique à la volée des vignettes WebP manquantes (`Image::getThumbnailUrl()`).
+
+### Corrigé
+- Inversion historique `id_chanson` / `id_playlist` dans `lienChansonPlaylist.php` avec auto-réparation opportuniste.
+- Robustesse du flux JSON AJAX mosaïque sous PHP 8.2.
+
+---
+
+## [2.2.0] — 2026-11-09
+
+### Ajouté
+- **US-082** : Connexion persistante sécurisée 14 jours (« Se souvenir de moi », standard OWASP Selector/Validator, migration `006_create_auth_token_table.sql`).
+- Refonte ergonomique en 7 onglets de la page d'administration (`params.php` / `params_view.phtml`) avec toggle `display_errors`.
+- Lecteur audio pédagogique interactif (vitesse `0.5x` à `1.25x`, boucle, sauts ±5s, timeline).
+
+### Corrigé
+- Éradication des chemins relatifs `../../../` au profit de `FichierIni::getParamsIniPath()` et `DATA_DIR`.
+- Bouclier WAF ModSecurity Hostinger (403 sur apostrophes dans noms de fichiers uploadés) via assainissement frontend + backend.
+- Passage des embeds YouTube sur `youtube-nocookie.com` avec `loading="lazy"`.
+
+---
+
+## [2.1.0] — 2026-09-30
+
+### Ajouté
+- **US-003** : Module de sauvegarde globale ZIP (BDD + `/data` + `params.ini`) et export SQL `.sql.gz`.
+- **US-002** : Audit et détection des fichiers orphelins & doublons MD5 dans `/data`.
+- **#10** : Restriction d'accès aux pistes audio MP3 aux membres connectés + autorisation proxy pour `ateliers.canopee-musique.fr`.
+- **US-001** : Suite de tests E2E Cypress (`01_auth` → `04_songbook`).
+- **US-000** : Inscription utilisateur autonome avec confirmation par email (`003_add_activation_token_to_utilisateur.sql`).
+
+---
+
+## [2.0.0] — 2026-04-30
+
+### Ajouté
+- Socle SOLID (Contrôleur / Service / Vue `.phtml`), Design System Canopée (zéro `style="..."` inline), moteur de migrations SQL (`AdminService`).
+- Génération PDF Songbooks via **TCPDF + FPDI + Ghostscript** (`ADR-06`) avec purge automatique `/data/temp/`.
+- Audit des liens externes morts (`audit_liens.php`) et sécurisation des dossiers sensibles.

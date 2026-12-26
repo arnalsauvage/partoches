@@ -1,0 +1,103 @@
+# 📜 Spécification Vivante — Partoches
+
+> **Source de vérité déclarative du projet (Méthode Arnal v3.0 — Bootstrap Spec du 2026-12-26).**  
+> Ce document décrit **l'état actuel complet** du système (pas son historique).  
+> Règle d'or : *toute évolution modifie d'abord la spécification ; tout ce qui n'y figure plus doit être purgé du code.*
+
+---
+
+## 1. Objectif, Périmètre & Hors-Périmètre
+
+### Objectif
+- **But** : Offrir aux associations musicales (ukulélé, guitare, chant) un portail web léger pour cataloguer, consulter, écouter pédagogiquement, regrouper en playlists et exporter en songbooks PDF leurs partitions et médias.
+- **Instances cibles (1 même code Git — `ADR-09`)** :
+  - **Canopée Musique** : `https://partoches.canopee-musique.fr` (`theme = canopee`)
+  - **Top 5 — Club Ukulélé** : `https://partoches.top5.re` / pré-prod `https://v2.partoches.top5.re` (`theme = top5`)
+
+### Dans le périmètre
+- Catalogue de chansons (métadonnées musicales, tonalité/équivalences, documents PDF/Word/ChordPro/MP3/images versionnés, brouillon/publié, duplication sélective).
+- Songbooks (recueils ordonnés et génération PDF unifiée TCPDF + FPDI + Ghostscript).
+- Playlists manuelles & dynamiques (autocomplétion, upload pochette, mosaïques NxN harmonisées en HSL).
+- Médiathèque, lecteur audio pédagogique (`0.5x`–`1.25x`, boucle, ±5s), accès MP3 contrôlé & proxy partenaires.
+- Rythmiques (strums + swing), liens externes (YouTube no-cookie) et atelier Diagrammes.
+- Gestion des comptes (4 niveaux de privilèges), inscription autonome par email, connexion persistante 14j OWASP, notations.
+- Administration 7 onglets (`params.ini`, migrations SQL, sauvegardes ZIP/SQL, favicon hors Git, audits de santé).
+
+### Hors-périmètre explicite *(ce que Partoches NE fait PAS)*
+- Pas d'édition temps réel collaborative de partitions (les `.crd` / `.docx` / `.pdf` sont créés hors ligne ou via l'outil compagnon).
+- Pas de paiement, cotisation ou gestion d'adhésions associatives (géré ailleurs).
+- Pas de framework PHP/JS ni d'ORM (`ADR-01` à `ADR-03`).
+- Pas de stockage de médias lourds, dumps SQL ou `params.ini` dans le dépôt Git.
+
+---
+
+## 2. Modèle de Domaine (15 Tables MariaDB)
+
+| Table | Rôle | Colonnes clés & Invariants |
+|---|---|---|
+| `chanson` | Fiche morceau | `id`, `nom`, `interprete`, `annee`, `tempo`, `mesure`, `pulsation`, `datePub`, `idUser`, `hits`, `tonalite`, `cover`, `publication` (`1`=publié, `0`=brouillon), `tonalite_originale` |
+| `document` | Fichiers versionnés | `id`, `nom` (`varchar(255)`), `tailleKo`, `date`, `version` (`>=1`), `nomTable` (`chanson`/`songbook`), `idTable`, `idUser`, `hits` |
+| `songbook` | Recueil PDF | `id`, `nom`, `description`, `date`, `image`, `hits`, `idUser`, `type` (`0`..`3`) |
+| `liendocsongbook` | Ordre docs ↔ recueil | `id`, `idDocument`, `idSongbook`, `ordre` |
+| `playlist` | Liste thématique | `id`, `nom`, `description`, `date_creation`, `id_utilisateur`, `type` (`manuelle`/`dynamique`), `criteres` (JSON), `image`, `hits` |
+| `lienchansonplaylist` | Ordre morceaux ↔ playlist | `id`, `id_chanson`, `id_playlist`, `ordre` |
+| `strum` | Bibliothèque rythmique | `id`, `unite` (`4`/`8`), `longueur`, `strum`, `nom`, `description`, `swing` |
+| `lienstrumchanson` | Liaison rythmique ↔ chanson | `id`, `idChanson`, `idStrum`, `strum`, `ordre` |
+| `lienurl` | Ressources web externes | `id`, `nomTable`, `idTable`, `url`, `type` (`Vidéo`, `Audio`, `Tuto`, `Article`, `Outil`), `description`, `date`, `idUser`, `hits` |
+| `media` | Index rapide médiathèque | `id`, `type`, `titre`, `image`, `auteur`, `lien`, `description`, `tags`, `datePub`, `hits` |
+| `utilisateur` | Comptes membres | `id`, `login` (UNIQUE), `mdp` (chiffré OpenSSL+Base64), `prenom`, `nom`, `image`, `site`, `email`, `signature`, `dateDernierLogin`, `nbreLogins`, `privilege` (`0`..`3`), `token_activation`, `est_actif` (`0`/`1`) |
+| `auth_token` | Sessions persistantes 14j | `id`, `user_id` (FK CASCADE `utilisateur.id`), `selector` (UNIQUE, 32 hex), `token_hash` (SHA-256), `date_creation`, `date_expiration` |
+| `noteUtilisateur` | Notes / étoiles | `id`, `idUtilisateur`, `nomObjet`, `idObjet`, `note` |
+| `parametres` | Paramètres BDD | `nom` (PK, ex. `footerHtml`), `valeur` |
+| `migrations` | Suivi migrations SQL | `id`, `version` (nom fichier `.sql`), `date_execution` |
+
+---
+
+## 3. Matrice Globale des Privilèges (`RG-00`)
+
+| Constante (`utilssi.php`) | Valeur | Rôle | Droits clés |
+|---|---:|---|---|
+| `PRIVILEGE_INVITE` | `0` | Visiteur non connecté | Consultation catalogue publié, PDF, songbooks portfolio, playlists (lecture), strums, liens, outils. **MP3 masqués/bloqués** (sauf proxy partenaire autorisé). |
+| `PRIVILEGE_MEMBRE` | `1` | Adhérent connecté | + Écoute/téléchargement MP3, notation des morceaux, profil personnel. |
+| `PRIVILEGE_EDITEUR` | `2` | Animateur / Éditeur | + Création/édition chansons, documents, songbooks, playlists (mosaïques, autocomplete), strums, liens, accès liste utilisateurs. |
+| `PRIVILEGE_ADMIN` | `3` | Administrateur | + Duplication sélective chansons (`US-086`), paramétrage (`params.php`), console SQL, migrations, sauvegardes ZIP/SQL, audits, favicon, suppression comptes. |
+
+---
+
+## 4. Index des Spécifications Détaillées par Domaine
+
+| Module | Document | Plage de règles |
+|---|---|---|
+| Catalogue & Chansons | [`docs/spec/01-catalogue-chansons.md`](./docs/spec/01-catalogue-chansons.md) | `RG-01` → `RG-08` |
+| Songbooks & Export PDF | [`docs/spec/02-songbooks-pdf.md`](./docs/spec/02-songbooks-pdf.md) | `RG-09` → `RG-13` |
+| Playlists & Mosaïques NxN | [`docs/spec/03-playlists.md`](./docs/spec/03-playlists.md) | `RG-14` → `RG-19` |
+| Médias, Audio, Proxy & API | [`docs/spec/04-medias-audio-proxy.md`](./docs/spec/04-medias-audio-proxy.md) | `RG-20` → `RG-25` |
+| Strums, Liens & Outils | [`docs/spec/05-strums-outils.md`](./docs/spec/05-strums-outils.md) | `RG-26` → `RG-29` |
+| Utilisateurs, Auth & Notes | [`docs/spec/06-utilisateurs-auth.md`](./docs/spec/06-utilisateurs-auth.md) | `RG-30` → `RG-35` |
+| Admin, Multi-Assos & Migrations | [`docs/spec/07-admin-multi-assos.md`](./docs/spec/07-admin-multi-assos.md) | `RG-36` → `RG-42` |
+
+---
+
+## 5. ⚠️ Dettes & Zones Floues Repérées au Bootstrap Spec (À arbitrer / résorber)
+
+1. **Sécurité `src/public/api/publish_song.php`** : token Bearer `$SECRET_API_TOKEN` et URL `partoches.canopee-musique.fr` codés en dur, et requêtes `real_escape_string` au lieu de requêtes préparées → à paramétrer dans `params.ini` et passer en préparé.
+2. **Styles inline résiduels** : présents dans quelques vues historiques (`playlist.php`, `playlist_liste.php`, `playlist_voir.php`, `listeMedias.php`, `html.php::affichePochette`) → suivi dans `BACKLOG.md` (`#08`).
+3. **Requêtes `real_escape_string` historiques** : subsistent dans certains wrappers anciens (`Utilisateur.php`, `Songbook.php`, `Chanson.php`, `UtilisateurNote.php`) → suivi dans `BACKLOG.md` (`US-094`).
+4. **Chiffrement réversible `Chiffrement.php`** : conservé pour rétrocompatibilité des comptes existants Top 5 & Canopée (clé statique) ; toute évolution vers `password_hash()` nécessitera une migration transparente à la connexion.
+5. **Vulnérabilités Dependabot** : 6 alertes signalées par GitHub sur `master` → suivi dans `BACKLOG.md` (`US-091`).
+
+---
+
+## 6. Stratégie Globale de Vérification (`composer check`)
+
+| Niveau | Outil / Emplacement | Couverture |
+|---|---|---|
+| Syntaxe PHP | `php -l` sur `src/` | Zéro erreur de syntaxe PHP 8.2 |
+| Syntaxe JS | `node -c` sur `src/public/js/*.js` | Zéro `SyntaxError` client |
+| Unitaires & Intégration | `vendor/bin/phpunit tests/` (202 tests) | Modèles, Services, Auth OWASP, Mosaïques, Multi-thèmes, Favicon |
+| Smoke Tests & HTML Lint | `vendor/bin/phpunit tests/smoke/` (56 tests) | Pages critiques HTTP 200 sans erreur PHP ni balise HTML cassée |
+| E2E (optionnel) | Cypress (`cypress/e2e/01..04`) | Auth, inscription, médias, songbooks |
+
+---
+
+*Dernière synchronisation avec le code : 2026-12-26*

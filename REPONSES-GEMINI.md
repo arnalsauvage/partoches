@@ -1,5 +1,27 @@
 # 🤠 Réponses & Actions — Django
 
+## Session du 26 Décembre 2026 — Adoption Méthode Arnal v3.0 (`US-089`, `[MODIF-CONSTITUTION]`) & Pré-prod Top 5 (`US-088`)
+
+### 🎯 Demandes
+1. Faire monter en version **`partoches.top5.re`** vers le socle moderne Partoches (déploiement Blue/Green sans coupure, identité visuelle Top 5 basée sur son logo, favicon dynamique hors Git, atelier Diagrammes, correctifs `.docx` et menu *Playlists*).
+2. Appliquer la nouvelle **Méthode Arnal v3.0 (*Spec-Driven & Agent-Ready*)** (`S:\Projects\00-methode-projets\`) au projet Partoches (*Bootstrap Spec*, boucle déterministe `composer check`, hygiène Git & NAS).
+
+### 🛠️ Actions réalisées
+1. **Socle Multi-Associations & Pré-prod `https://v2.partoches.top5.re/` (`US-088`, `ADR-09`, `ADR-10`)** :
+   - Migration SQL idempotente `000_align_legacy_schema.sql` + CLI `scripts/migrate_top5_v1_to_v2.php` (`--ini=`) : 6/6 migrations OK sur `u715493341_partoches_v2` (724 chansons, 2 785 documents, 86 songbooks, 372/372 strums résolus, 41 comptes actifs, 187 `Vidéo` normalisés).
+   - Identité visuelle Top 5 (`theme-top5.css`, `logo-top5.png`, sélecteur `theme = canopee|top5` dans `params.php`) + dé-hardcodage Canopée (`configMysql.php`, `html.php`, `chanson_meta.php`, `MediaService.php`, `getdoc.php`, `listeMedias.php`).
+   - Favicon dynamique hors Git (`AdminService::generateFaviconFromLogo()` → `data/site/favicon.png` 64×64 + `apple-touch-icon.png` 180×180, exclu de Git et CI/CD).
+   - Atelier Diagrammes moderne Canopée déployé sur `v2/html/diagrammes/` avec bandeau *« Un outil proposé par Canopée Musique pour Top 5 — Club Ukulélé »* et redirections 301 legacy (`pageDiagrammes.htm`).
+   - Synchronisation de `US-086` (duplication modale) et `US-087` (playlists sur `chanson_voir`) vers `v2.partoches.top5.re`.
+   - Correctifs partagés (poussés aussi vers Canopée) : types MIME + `Content-Disposition: attachment` sur `.docx`/Office (`.htaccess`), menu *Playlists* visible à tous (`menu.php`).
+2. **Migration vers Méthode Arnal v3.0 (`US-089`, `[MODIF-CONSTITUTION]`)** :
+   - **Lot 1 (Socle IA & Piliers)** : création de `AGENTS.md` (57 lignes), `DECISIONS.md` (`ADR-01` → `ADR-10`), `BACKLOG.md` (racine), `CHANGELOG.md`, mise à jour `README.md`, unification du journal sur `REPONSES-GEMINI.md` (`gemini-log.md` archivé dans `documentation/gemini-log/2026-12-archive-pre-v3.md`), allègement de `GEMINI.MD` en fichier-pont (`[MODIF-CONSTITUTION]` approuvée par le PO).
+   - **Lot 2 (Bootstrap Spec)** : rédaction de `SPEC.md` (maître) + `docs/spec/01..07-*.md` (43 règles `RG-00` → `RG-42`, modèle BDD 15 tables, contrats I/O, hors-périmètre, 5 dettes explicites).
+   - **Lot 3 (Boucle Déterministe & Docker WebP)** : création de `scripts/check.php` + script `composer check` (lint PHP + lint JS + PHPUnit + Smoke Tests/HTML Lint), câblage dans `.github/workflows/ci-cd.yml`, reconstruction image Docker avec `libwebp`.
+   - **Lot 4 & 5 (Hygiène Git & NAS)** : ancrage `.gitignore` (`/src/public/data/...`, `/scratch/`, `*.csv`), rangement des 9 scripts racine dans `scripts/legacy-audit/`, structuration NAS `S:\Projects\partoches\` (`archives/`, `assets/`, `data-backups/`, `ressources/`), audit `npm audit` (0 vulnérabilité prod, 7 devDependencies suivies en `US-091`).
+
+---
+
 ## Session du 13 Novembre 2026 — US-087 : Affichage des playlists associées sur la page chanson (`chanson_voir`)
 
 ### 🎯 Demande

@@ -1,0 +1,3 @@
+# Contexte Docker minimal (le code est monté par volume dans docker-compose.yml)
+*
+!Dockerfile
