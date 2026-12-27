@@ -13,6 +13,7 @@ Générer 6 partitions en charte **Top 5** préfixées `top5-` (`New York with y
 - **Fix Erreur 500 génération PDF Songbook ([`src/public/php/lib/pdf.php`](file:///c:/Users/medin/mes-datas/projets-dev/apps-php/partoches/src/public/php/lib/pdf.php))** :
   - Diagnostic confirmé via `/data/logs/songbook_gen.log` sur `v2.partoches.top5.re` : arrêt net à `exec($cmd, ...)` de `ensureCompatibility()` sur `Les-Cornichons---Nino-Ferrer-v1.pdf`, `exec()` étant désactivé sur Hostinger (erreur fatale `\Error` en PHP 8.2 non rattrapée par `catch (Exception)`).
   - Ajout de `if (!function_exists('exec'))` dans `ensureCompatibility()` et passage à `catch (\Throwable $e)` dans `appendPdfFile()` et `SongbookPdfService::create()`. Syntaxe validée (`php -l` dans `partoches-web`).
+- **Fix Sommaire UTF-8 TCPDF ([`src/public/php/lib/pdf.php`](file:///c:/Users/medin/mes-datas/projets-dev/apps-php/partoches/src/public/php/lib/pdf.php#L76-L123))** : suppression de `mb_convert_encoding(..., 'ISO-8859-1', 'UTF-8')` dans `addCover()` et `addTableOfContents()` (vestige FPDF qui rendait invalide en UTF-8 tout titre accentué comme *I'm flying high - adaptation Ça plane pour moi*, provoquant une ligne vide dans le Sommaire).
 
 ---
 
