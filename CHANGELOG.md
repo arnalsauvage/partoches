@@ -7,6 +7,7 @@ Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Ajouté
+- **Go-Live officiel `https://partoches.top5.re/` (`US-090`)** : bascule atomique de la v2 en production, archivage hors-web de la v1 (`backup_v1_20261227`), conservation intacte de la BDD v1 en secours, redirection permanente 301 de `v2.partoches.top5.re` vers `partoches.top5.re`, recette live 11/11 verte.
 - Adoption de la **Méthode Arnal v3.0 (*Spec-Driven & Agent-Ready*)** : création de `AGENTS.md`, `SPEC.md` + `docs/spec/`, `DECISIONS.md`, `BACKLOG.md` (racine), `CHANGELOG.md`, et boucle déterministe unifiée (`composer check`).
 - **Couverture de code réelle (`PCOV`)** : installation de `pcov` dans `Dockerfile`, configuration `<coverage>` dans `phpunit.xml` et commande `composer coverage`.
 - **Sécurisation & tests API Compagnon (`RG-25`)** : extraction SOLID de `PublishSongService` (token Bearer via ENV/`params.ini` + `hash_equals`, URL publique dynamique `urlSite`, requêtes préparées) et nouvelle suite `tests/ApiEndpointsTest.php` (5 tests).

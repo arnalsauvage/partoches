@@ -12,7 +12,7 @@
 - **But** : Offrir aux associations musicales (ukulélé, guitare, chant) un portail web léger pour cataloguer, consulter, écouter pédagogiquement, regrouper en playlists et exporter en songbooks PDF leurs partitions et médias.
 - **Instances cibles (1 même code Git — `ADR-09`)** :
   - **Canopée Musique** : `https://partoches.canopee-musique.fr` (`theme = canopee`)
-  - **Top 5 — Club Ukulélé** : `https://partoches.top5.re` / pré-prod `https://v2.partoches.top5.re` (`theme = top5`)
+  - **Top 5 — Club Ukulélé** : `https://partoches.top5.re` (`theme = top5`, en production v2 depuis le 2026-12-28 ; `v2.partoches.top5.re` redirige en 301)
 
 ### Dans le périmètre
 - Catalogue de chansons (métadonnées musicales, tonalité/équivalences, documents PDF/Word/ChordPro/MP3/images versionnés, brouillon/publié, duplication sélective).

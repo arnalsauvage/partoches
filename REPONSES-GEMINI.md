@@ -16,6 +16,26 @@ Générer 6 partitions en charte **Top 5** préfixées `top5-` (`New York with y
 
 ---
 
+## Session du 28 Décembre 2026 — Go-Live Officiel `https://partoches.top5.re/` (`US-090`)
+
+### 🎯 Demande
+Activer définitivement Partoches v2 sur `https://partoches.top5.re/` et cacher la v1 hors du web tout en la gardant en sauvegarde de secours.
+
+### 🛠️ Actions réalisées
+1. **Contrôle pré-bascule** : vérification factuelle des deux bases (`u715493341_dbPartoches` vs `u715493341_partoches_v2`) confirmant que la v2 contenait déjà toutes les données v1 + 5 nouvelles chansons (`#784`→`#788`), le songbook `#132` et 1 strum supplémentaire → conservation intégrale de `u715493341_partoches_v2`.
+2. **Bascule atomique SSH sur Hostinger** :
+   - Déplacement hors-web de la v1 dans `/home/u715493341/domains/partoches.top5.re/backup_v1_20261227/` (100 % cachée du web, rollback en 10 s possible, BDD v1 conservée intacte).
+   - Promotion atomique de `v2/` vers `public_html/` + purge des anciens dossiers morts `php/lib/fpdf` et `php/lib/fpdi`.
+   - Mise à jour de `urlSite = https://partoches.top5.re/` dans `public_html/data/conf/params.ini` (`chmod 600`).
+   - Redirection permanente `HTTP 301` de `https://v2.partoches.top5.re/*` vers `https://partoches.top5.re/*`.
+3. **Recette HTTPS en direct (11/11 PASS)** :
+   - Accueil, catalogue chansons, fiche `#788` (*Le Youki*), songbooks, playlists, strums, atelier Diagrammes, favicon Top 5 : tous `HTTP 200` / 0 erreur PHP.
+   - Fichier Word `.docx` : `Content-Type` Office + `Content-Disposition: attachment` OK.
+   - `/data/conf/params.ini` : `HTTP 403 Forbidden` ✅.
+   - `https://v2.partoches.top5.re/...` : `HTTP 301` ➔ `https://partoches.top5.re/...` ✅.
+
+---
+
 ## Session du 27 Décembre 2026 — Purge Code Mort, PCOV Coverage & Sécurisation `publish_song.php`
 
 ### 🎯 Demande

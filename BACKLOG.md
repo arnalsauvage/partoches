@@ -8,8 +8,7 @@
 ## 📋 Backlog — À Faire
 
 ### 🔴 Priorité Haute
-- [ ] **US-090 — Bascule finale `partoches.top5.re` (Go-Live v2)** : après recette complète de `v2.partoches.top5.re` (et synchro des US-086/US-087), rattraper le delta BDD/fichiers v1 → v2, basculer le domaine principal vers la v2 et archiver la v1 en backup de secours.
-- [ ] **US-091 — Résolution des 6 alertes de sécurité Dependabot** : auditer et mettre à jour les dépendances vulnérables (`npm` / `composer`) signalées sur `master` (4 high, 2 moderate).
+- [ ] **US-091 — Résolution des 6 alertes de sécurité Dependabot** : auditer et mettre à jour les dépendances vulnérables (`npm` / `composer`) signalées sur `master` (0 en prod, devDependencies).
 - [ ] **US-092 — Golden Tests critiques (`tests/golden/`)** : verrouiller par jeux de référence figés la migration SQL `000`→`006` (schéma v1 → v2), le générateur de mosaïque NxN HSL et l'assemblage PDF songbook.
 
 ### 🟡 Priorité Normale
@@ -25,6 +24,7 @@
 
 ## ✅ Terminé (Jalons Récents)
 
+- [x] **US-090 — Bascule finale `https://partoches.top5.re/` (Go-Live v2)** *(2026-12-28)* : bascule atomique SSH de `v2` vers `public_html`, archivage hors-web de la v1 dans `backup_v1_20261227` (BDD v1 `u715493341_dbPartoches` conservée intacte), `urlSite` mis à jour, redirection 301 `v2.partoches.top5.re` ➔ `partoches.top5.re`, 11/11 contrôles HTTPS/sécurité validés en direct.
 - [x] **US-089 — Adoption Méthode Arnal v3.0 (Bootstrap Spec & Boucle Déterministe)** *(2026-12-26)* : `AGENTS.md` (57 lignes), `SPEC.md` + `docs/spec/01..07` (43 règles `RG-00`→`RG-42`), `DECISIONS.md` (`ADR-01`→`ADR-10`), `BACKLOG.md`, `CHANGELOG.md`, `REPONSES-GEMINI.md` unifié, `GEMINI.MD` pont (`[MODIF-CONSTITUTION]`), `composer check` 100 % PASS (WebP Docker réparé), racine & `.gitignore` assainis, NAS `S:\Projects\partoches` structuré.
 - [x] **US-088 — Socle Multi-Associations & Pré-prod `v2.partoches.top5.re`** *(2026-12-26)* : migration idempotente `000`→`006` + CLI `migrate_top5_v1_to_v2.php`, dé-hardcodage Canopée, thème `theme-top5.css` + `logo-top5.png`, favicon dynamique hors Git (`data/site/`), atelier Diagrammes Canopée→Top 5, fix téléchargement `.docx`, visibilité publique du menu *Playlists*.
 - [x] **US-087 — Affichage des playlists associées sur la fiche chanson (`chanson_voir`)** *(2026-11-13)*.
