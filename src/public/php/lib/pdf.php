@@ -144,7 +144,7 @@ class SongbookPdf extends TcpdfFpdi
                 $this->useTemplate($templateId);
             }
             return (int)$pageCount;
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             // Si ça échoue ici, c'est probablement que le fichier est corrompu 
             // ou que même la conversion a échoué.
             error_log("Erreur critique appendPdfFile : " . $e->getMessage());
@@ -191,6 +191,11 @@ class SongbookPdfService
     private function ensureCompatibility(string $filePath): string
     {
         $this->log("Vérification compatibilité PDF : " . basename($filePath));
+
+        if (!function_exists('exec')) {
+            $this->log("  -> ⚠️ Fonction exec() indisponible sur ce serveur. On utilise le PDF original.");
+            return $filePath;
+        }
         
         // On crée un fichier temporaire pour la version compatible
         $compatPath = $this->tempDir . "compat_" . md5($filePath) . ".pdf";
@@ -250,7 +255,7 @@ class SongbookPdfService
                 $coverPath = $this->ensurePdfCompatibleImage($coverPath);
                 $pdf->addCover($coverPath, $title, $version + 1, $dateStr);
                 $this->log("Couverture ajoutée.");
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 $results['warnings'][] = "Erreur image couverture : " . $e->getMessage();
                 $results['has_warnings'] = true;
                 $pdf->AddPage();
@@ -299,7 +304,7 @@ class SongbookPdfService
                     $results['skipped'][] = "$songName (PDF vide)";
                     $results['has_warnings'] = true;
                 }
-            } catch (Exception $e) {
+            } catch (\Throwable $e) {
                 $this->log("  -> ❌ Erreur sur $songName : " . $e->getMessage());
                 $results['skipped'][] = "$songName (" . $e->getMessage() . ")";
                 $results['has_warnings'] = true;
@@ -321,7 +326,7 @@ class SongbookPdfService
         try {
             $pdf->addTableOfContents($validSongs, $this->getLogoPath(), $startPages);
             $this->log("Sommaire généré avec succès.");
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->log("ERREUR SOMMAIRE : " . $e->getMessage());
             $results['warnings'][] = "Erreur sommaire : " . $e->getMessage();
             $results['has_warnings'] = true;
@@ -340,7 +345,7 @@ class SongbookPdfService
             $results['success'] = true;
             $results['file'] = $finalName;
             $this->log("--- SUCCÈS : $finalName généré avec succès ---");
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             $this->log("ERREUR FINALE : " . $e->getMessage());
             $results['errors'][] = "Erreur enregistrement : " . $e->getMessage();
         }

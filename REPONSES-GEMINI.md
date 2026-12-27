@@ -1,5 +1,21 @@
 # 🤠 Réponses & Actions — Django
 
+## Session du 27 Décembre 2026 (suite) — Songbook du moment Top 5 & Fix Erreur 500 `pdf.php`
+
+### 🎯 Demande
+Générer 6 partitions en charte **Top 5** préfixées `top5-` (`New York with you`, `I'm Flying High`, `Calle en Panam`, `Manu Chao`, `Wonderful Life`, `Le Youki`), publier sur `v2.partoches.top5.re`, générer la couverture SVG/PNG du Songbook #132, et corriger l'erreur 500 lors de la génération du PDF complet.
+
+### 🛠️ Actions réalisées
+- Création et passage au linter (`--check`) des 6 fichiers `.crd` (`top5-*.crd`) dans `crd-to-pdf`, extraction/téléchargement des 6 pochettes, compilation `--style top5 --force` et contrôle visuel de chaque PDF A4.
+- **Publication sur Partoches Top 5 (`ID #783`)** : création de la fiche [New York with you](https://partoches.top5.re/php/chanson/chanson_voir.php?id=783) (`Téléphone`, `1984`, `162 bpm`, `4/4`, `binaire`, `A`).
+- **Publications sur Partoches Top 5 V2 (`ID #786`, `#787`, `#788`)** : création et publication de [Manu Chao](https://v2.partoches.top5.re/php/chanson/chanson_voir.php?id=786), [Wonderful Life](https://v2.partoches.top5.re/php/chanson/chanson_voir.php?id=787) et [Le Youki](https://v2.partoches.top5.re/php/chanson/chanson_voir.php?id=788) avec visuels WebP, PDF et CRD versionnés `-v1`.
+- **Couverture Songbook #132 (Janvier 2027)** : génération de [`coverSongBookDuMoment-jan2027.svg`](file:///C:/Users/medin/mes-datas/SynologyDrive/musique/top-5/saison-13-2026-2027/coverSongBookDuMoment-jan2027.svg) et [`coverSongBookDuMoment-jan2027.png`](file:///C:/Users/medin/mes-datas/SynologyDrive/musique/top-5/saison-13-2026-2027/coverSongBookDuMoment-jan2027.png) (mosaïque « égrenée » 3×4 des 12 pochettes dans l'ordre, pivotées de ±3° à ±8°).
+- **Fix Erreur 500 génération PDF Songbook ([`src/public/php/lib/pdf.php`](file:///c:/Users/medin/mes-datas/projets-dev/apps-php/partoches/src/public/php/lib/pdf.php))** :
+  - Diagnostic confirmé via `/data/logs/songbook_gen.log` sur `v2.partoches.top5.re` : arrêt net à `exec($cmd, ...)` de `ensureCompatibility()` sur `Les-Cornichons---Nino-Ferrer-v1.pdf`, `exec()` étant désactivé sur Hostinger (erreur fatale `\Error` en PHP 8.2 non rattrapée par `catch (Exception)`).
+  - Ajout de `if (!function_exists('exec'))` dans `ensureCompatibility()` et passage à `catch (\Throwable $e)` dans `appendPdfFile()` et `SongbookPdfService::create()`. Syntaxe validée (`php -l` dans `partoches-web`).
+
+---
+
 ## Session du 27 Décembre 2026 — Purge Code Mort, PCOV Coverage & Sécurisation `publish_song.php`
 
 ### 🎯 Demande
