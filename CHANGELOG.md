@@ -15,7 +15,8 @@ Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.c
   - Critère `id_tag` dans les playlists dynamiques (`playlist_form_view.phtml`, `playlist_get.php`, `playlist.php`) et correction du filtrage `lienstrumchanson` (`idChanson`/`idStrum`) + filtre `publication = 1`.
   - Barre *Explorer par Tags* sur `playlist_liste.php`, bouton *Tags* sur `chanson_liste.php`, page `tag_liste.php` avec renommage/édition/suppression réservés `PRIVILEGE_ADMIN` (`>= 3`).
   - 10 couleurs pastel CSS texte noir `#1a1a1a` (zéro `style="..."` inline) harmonisées Canopée et Top 5.
-  - Suite `tests/TagServiceTest.php` (6 tests, 100 assertions) et 2 nouvelles routes Smoke/HTML Lint (`tag_liste.php`, `playlist_voir.php?tag=bossa`).
+  - Suite `tests/TagServiceTest.php` (6 tests), test fonctionnel HTTP `tests/TagFunctionalTest.php` (2 tests), scénario E2E navigateur `cypress/e2e/18_tags_workflow.cy.js` (4 tests) et 2 nouvelles routes Smoke/HTML Lint (`tag_liste.php`, `playlist_voir.php?tag=bossa`).
+  - Alignement de `TagService::canAdminTags()` sur `menu.php:98` (`PRIVILEGE_ADMIN >= 3` ou compte super-admin `loginParam` configuré dans `params.ini`), détecté par Cypress.
 - **Go-Live officiel `https://partoches.top5.re/` (`US-090`)** : bascule atomique de la v2 en production, archivage hors-web de la v1 (`backup_v1_20261227`), conservation intacte de la BDD v1 en secours, redirection permanente 301 de `v2.partoches.top5.re` vers `partoches.top5.re`, recette live 11/11 verte.
 - Adoption de la **Méthode Arnal v3.0 (*Spec-Driven & Agent-Ready*)** : création de `AGENTS.md`, `SPEC.md` + `docs/spec/`, `DECISIONS.md`, `BACKLOG.md` (racine), `CHANGELOG.md`, et boucle déterministe unifiée (`composer check`).
 - **Couverture de code réelle (`PCOV`)** : installation de `pcov` dans `Dockerfile`, configuration `<coverage>` dans `phpunit.xml` et commande `composer coverage`.

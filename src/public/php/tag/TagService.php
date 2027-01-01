@@ -100,15 +100,22 @@ class TagService
     }
 
     /**
-     * Administrateur (>= 3) : renommage, changement catégorie/couleur et suppression.
+     * Administrateur (>= 3) ou compte super-admin configuré (`loginParam`, aligné sur menu.php:98) :
+     * renommage, changement catégorie/couleur et suppression.
      * Note : ne PAS utiliser estAdmin() car il teste >= PRIVILEGE_EDITEUR (2).
      */
     public static function canAdminTags(): bool
     {
         $privAdmin = (int)($GLOBALS['PRIVILEGE_ADMIN'] ?? 3);
-        return function_exists('aDroits')
+        $hasAdminPrivilege = function_exists('aDroits')
             ? aDroits($privAdmin)
             : ((int)($_SESSION['privilege'] ?? 0) >= $privAdmin);
+        if ($hasAdminPrivilege) {
+            return true;
+        }
+        $user = trim((string)($_SESSION['user'] ?? ''));
+        $loginParam = trim((string)($_SESSION['loginParam'] ?? ''));
+        return ($user !== '' && $user !== 'invite' && $loginParam !== '' && $user === $loginParam);
     }
 
     public static function shouldFilterPublishedOnly(): bool

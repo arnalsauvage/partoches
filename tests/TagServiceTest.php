@@ -207,9 +207,12 @@ class TagServiceTest extends TestCase
         $this->createdTagIds[] = $tagId;
         $songId = $this->createTempChanson('Song PrivTest ' . $suffix, 1);
 
+        $_SESSION['loginParam'] = 'admin';
+
         // Invité (0) et Membre (1) : 403 sur toutes les mutations
         foreach ([0, 1] as $priv) {
             $_SESSION['privilege'] = $priv;
+            $_SESSION['user'] = ($priv === 0) ? 'invite' : 'membre_lambda';
             $this->assertSame(403, TagService::handleAjaxRequest(['action' => 'attach', 'id_chanson' => $songId, 'id_tag' => $tagId], 'POST')['status']);
             $this->assertSame(403, TagService::handleAjaxRequest(['action' => 'detach', 'id_chanson' => $songId, 'id_tag' => $tagId], 'POST')['status']);
             $this->assertSame(403, TagService::handleAjaxRequest(['action' => 'create', 'nom' => 'NoWay ' . $priv . $suffix], 'POST')['status']);
@@ -219,8 +222,9 @@ class TagServiceTest extends TestCase
             $this->assertSame(200, TagService::handleAjaxRequest(['action' => 'list'], 'GET')['status']);
         }
 
-        // Éditeur (2) : 200 sur attach/detach/create, MAIS 403 sur update/delete
+        // Éditeur ordinaire (2, user != loginParam) : 200 sur attach/detach/create, MAIS 403 sur update/delete
         $_SESSION['privilege'] = $GLOBALS['PRIVILEGE_EDITEUR'] ?? 2;
+        $_SESSION['user'] = 'editeur_lambda';
         $this->assertSame(200, TagService::handleAjaxRequest(['action' => 'attach', 'id_chanson' => $songId, 'id_tag' => $tagId], 'POST')['status']);
         $this->assertSame(200, TagService::handleAjaxRequest(['action' => 'detach', 'id_chanson' => $songId, 'id_tag' => $tagId], 'POST')['status']);
         $editCreate = TagService::handleAjaxRequest([
@@ -238,8 +242,20 @@ class TagServiceTest extends TestCase
         $this->assertSame(403, TagService::handleAjaxRequest(['action' => 'update', 'id' => $tagId, 'nom' => 'Forbidden'], 'POST')['status']);
         $this->assertSame(403, TagService::handleAjaxRequest(['action' => 'delete', 'id' => $tagId], 'POST')['status']);
 
+        // Compte super-admin configuré (`loginParam`, même avec privilege = 2, aligné sur menu.php:98) : 200 sur update
+        $_SESSION['privilege'] = $GLOBALS['PRIVILEGE_EDITEUR'] ?? 2;
+        $_SESSION['user'] = 'admin';
+        $this->assertSame(200, TagService::handleAjaxRequest([
+            'action' => 'update',
+            'id' => $tagId,
+            'nom' => 'LoginParamRenamed ' . $suffix,
+            'categorie' => 'Sélection',
+            'couleur' => 'ciel',
+        ], 'POST')['status']);
+
         // Admin (3) : 200 sur update et delete
         $_SESSION['privilege'] = $GLOBALS['PRIVILEGE_ADMIN'] ?? 3;
+        $_SESSION['user'] = 'autre_admin';
         $this->assertSame(200, TagService::handleAjaxRequest([
             'action' => 'update',
             'id' => $tagId,

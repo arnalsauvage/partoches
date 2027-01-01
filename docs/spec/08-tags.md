@@ -12,7 +12,7 @@
   - **Retrait** : croix `×` visible au survol (ou discrètement visible sur écrans tactiles `@media (hover: none)`) → confirmation → détachement AJAX immédiat.
 - **RG-46 — Vue Playlist Automatique par Tag** : `playlist_voir.php?tag=<slug>` réutilise le template unifié `playlist_voir_view.phtml` (mini-mosaïque 2×2 des pochettes ou fallback pastel, compteur de morceaux, barre de tri Alpha / Date / Hits / Tonalité / Année / BPM, grille de cartes chansons). Respect strict de `RG-01` (`publication = 1` pour visiteurs/membres).
 - **RG-47 — Playlists Dynamiques & Purge** : Le critère `id_tag` est sélectionnable dans les playlists dynamiques (`playlist.criteres`). La suppression d'une chanson (`Chanson::delete()`) purge ses liaisons dans `lienchansontag`.
-- **RG-48 — Exploration & Administration des Tags** : `tag_liste.php` (accessible depuis `playlist_liste.php` et `chanson_liste.php`) présente tous les tags groupés par catégorie avec compteurs. Les éditeurs peuvent créer des tags. Le **renommage** (mise à jour du `slug` avec contrôle de collision), le changement de catégorie/couleur et la **suppression** exigent `PRIVILEGE_ADMIN` (≥ 3, contrôle explicite distinct d'`estAdmin()`).
+- **RG-48 — Exploration & Administration des Tags** : `tag_liste.php` (accessible depuis `playlist_liste.php` et `chanson_liste.php`) présente tous les tags groupés par catégorie avec compteurs. Les éditeurs peuvent créer des tags. Le **renommage** (mise à jour du `slug` avec contrôle de collision), le changement de catégorie/couleur et la **suppression** exigent `PRIVILEGE_ADMIN` (≥ 3) **ou** le compte super-admin configuré (`loginParam` dans `params.ini`, aligné sur `menu.php:98`) ; un éditeur ordinaire reste refusé en HTTP 403.
 
 ## Tags Pré-installés (Migration `007`)
 - `Style` : `bossa` (`menthe`), `rock` (`corail`), `slow` (`lavande`)
@@ -24,4 +24,4 @@
 - AJAX : `src/public/php/tag/tag_ajax.php` (`action: list|attach|detach|create|update|delete`)
 - JS : `src/public/js/chanson_tags.js`, `src/public/js/tag_admin.js`
 - Migration : `src/data/database/migrations/007_create_tags_tables.sql`
-- Tests : `tests/TagServiceTest.php`, `tests/smoke/SongbookSmokeTest.php`, `tests/smoke/HtmlLintTest.php`
+- Tests : `tests/TagServiceTest.php`, `tests/TagFunctionalTest.php`, `tests/smoke/SongbookSmokeTest.php`, `tests/smoke/HtmlLintTest.php`, `cypress/e2e/18_tags_workflow.cy.js`
