@@ -31,11 +31,13 @@
 
 ---
 
-## 2. Modèle de Domaine (15 Tables MariaDB)
+## 2. Modèle de Domaine (17 Tables MariaDB)
 
 | Table | Rôle | Colonnes clés & Invariants |
 |---|---|---|
 | `chanson` | Fiche morceau | `id`, `nom`, `interprete`, `annee`, `tempo`, `mesure`, `pulsation`, `datePub`, `idUser`, `hits`, `tonalite`, `cover`, `publication` (`1`=publié, `0`=brouillon), `tonalite_originale` |
+| `tag` | Tags catégorisés | `id`, `nom`, `slug` (UNIQUE), `categorie` (`Style`/`Thème`/`Sélection`), `couleur` (clé palette pastel), `date_creation` |
+| `lienchansontag` | Liaison chanson ↔ tag | `id`, `id_chanson`, `id_tag` (FK CASCADE `tag.id`), `date_ajout`, `UNIQUE (id_chanson, id_tag)` |
 | `document` | Fichiers versionnés | `id`, `nom` (`varchar(255)`), `tailleKo`, `date`, `version` (`>=1`), `nomTable` (`chanson`/`songbook`), `idTable`, `idUser`, `hits` |
 | `songbook` | Recueil PDF | `id`, `nom`, `description`, `date`, `image`, `hits`, `idUser`, `type` (`0`..`3`) |
 | `liendocsongbook` | Ordre docs ↔ recueil | `id`, `idDocument`, `idSongbook`, `ordre` |
@@ -57,10 +59,10 @@
 
 | Constante (`utilssi.php`) | Valeur | Rôle | Droits clés |
 |---|---:|---|---|
-| `PRIVILEGE_INVITE` | `0` | Visiteur non connecté | Consultation catalogue publié, PDF, songbooks portfolio, playlists (lecture), strums, liens, outils. **MP3 masqués/bloqués** (sauf proxy partenaire autorisé). |
+| `PRIVILEGE_INVITE` | `0` | Visiteur non connecté | Consultation catalogue publié, PDF, songbooks portfolio, playlists (lecture), tags et vues playlist par tag, strums, liens, outils. **MP3 masqués/bloqués** (sauf proxy partenaire autorisé). |
 | `PRIVILEGE_MEMBRE` | `1` | Adhérent connecté | + Écoute/téléchargement MP3, notation des morceaux, profil personnel. |
-| `PRIVILEGE_EDITEUR` | `2` | Animateur / Éditeur | + Création/édition chansons, documents, songbooks, playlists (mosaïques, autocomplete), strums, liens, accès liste utilisateurs. |
-| `PRIVILEGE_ADMIN` | `3` | Administrateur | + Duplication sélective chansons (`US-086`), paramétrage (`params.php`), console SQL, migrations, sauvegardes ZIP/SQL, audits, favicon, suppression comptes. |
+| `PRIVILEGE_EDITEUR` | `2` | Animateur / Éditeur | + Création/édition chansons, documents, songbooks, playlists (mosaïques, autocomplete), pose/retrait/création de tags, strums, liens, accès liste utilisateurs. |
+| `PRIVILEGE_ADMIN` | `3` | Administrateur | + Duplication sélective chansons (`US-086`), renommage/édition/suppression de tags (`US-096`), paramétrage (`params.php`), console SQL, migrations, sauvegardes ZIP/SQL, audits, favicon, suppression comptes. |
 
 ---
 
@@ -75,6 +77,7 @@
 | Strums, Liens & Outils | [`docs/spec/05-strums-outils.md`](./docs/spec/05-strums-outils.md) | `RG-26` → `RG-29` |
 | Utilisateurs, Auth & Notes | [`docs/spec/06-utilisateurs-auth.md`](./docs/spec/06-utilisateurs-auth.md) | `RG-30` → `RG-35` |
 | Admin, Multi-Assos & Migrations | [`docs/spec/07-admin-multi-assos.md`](./docs/spec/07-admin-multi-assos.md) | `RG-36` → `RG-42` |
+| Tags & Playlists Automatiques | [`docs/spec/08-tags.md`](./docs/spec/08-tags.md) | `RG-43` → `RG-48` |
 
 ---
 

@@ -17,7 +17,8 @@
 - `src/public/autoload.php` : constantes absolues (`PUBLIC_DIR`, `DATA_DIR`, `CONF_DIR`, `PHP_DIR`) & autoloader.
 - `src/public/php/chanson/` : catalogue, recherche, fiches (`chanson_voir`), duplication sélective (`US-086`), playlists liées (`US-087`).
 - `src/public/php/songbook/` : portfolios, tri drag&drop, génération PDF (`SongbookPdf`).
-- `src/public/php/playlist/` : playlists manuelles & dynamiques, autocomplete (`US-083`), mosaïques NxN HSL (`US-084`).
+- `src/public/php/playlist/` : playlists manuelles & dynamiques, vue tag (`US-096`), autocomplete (`US-083`), mosaïques NxN HSL (`US-084`).
+- `src/public/php/tag/` : tags catégorisés pastel (`TagRepository`, `TagService`, `tag_ajax.php`, `tag_liste.php`, `US-096`).
 - `src/public/php/media/` : médiathèque (`listeMedias.php`), accès audio & proxy partenaires (`MediaService`).
 - `src/public/php/document/` : upload/download sécurisé (`getdoc.php`, `Document`).
 - `src/public/php/strum/` & `src/public/php/liens/` : rythmiques (strums/swing) et liens externes (YouTube no-cookie).
@@ -26,7 +27,7 @@
 - `src/public/php/lib/` : socle (`configMysql.php`, `FichierIni.php`, `html.php`, `Image.php`, `Chiffrement.php`, `utilssi.php`).
 - `src/public/api/` & `src/public/php/api/` : endpoints compagnon (`publish_song.php`, `chanson_meta.php`).
 - `src/public/css/` : Design System Canopée (`styles-communs.css`, `composants-canopee.css`, `params.css`) + thèmes (`theme-top5.css`).
-- `src/data/database/migrations/` : migrations SQL numérotées idempotentes (`000` → `006`).
+- `src/data/database/migrations/` : migrations SQL numérotées idempotentes (`000` → `007`).
 - `scripts/` : outils CLI (`check.php`, `migrate_top5_v1_to_v2.php`).
 - `tests/` & `tests/smoke/` : suite PHPUnit (202 tests) et Smoke Tests + HTML Lint (56 tests).
 

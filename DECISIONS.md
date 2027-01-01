@@ -19,6 +19,7 @@
 | `ADR-08` | 2026-11 | Éradication de `fetch_row()` et `SELECT *` au profit de projections nommées `fetch_assoc()` | ✅ Actif |
 | `ADR-09` | 2026-12 | Architecture Multi-Associations : 1 codebase Git unique, surcharge par `params.ini` + thèmes CSS | ✅ Actif |
 | `ADR-10` | 2026-12 | Favicon par instance générée dans `data/site/` (hors Git) et déploiement Blue/Green par sous-domaine | ✅ Actif |
+| `ADR-11` | 2027-01 | Tags relationnels (`tag` + `lienchansontag`), palette pastel CSS sans inline style & vue playlist virtuelle `?tag=<slug>` | ✅ Actif |
 
 ---
 
@@ -111,3 +112,11 @@
 - **Pourquoi** : Isolation totale des assets d'instance, zéro coupure en production, rollback en 30 secondes.
 - **Options écartées** : Déploiement en sous-dossier `partoches.top5.re/v2/` — écarté car incompatible avec `PUBLIC_URL = ''` et les règles `.htaccess` racine.
 - **Impact** : `AdminService.php`, `html.php`, `listeMedias.php`, `.gitignore`, `.github/workflows/ci-cd.yml`, `documentation/migration-top5-hostinger.md`.
+
+## ADR-11 — Tags Relationnels, Palette Pastel CSS & Vue Playlist Virtuelle (`US-096`)
+- **Date** : 2027-01-01
+- **Statut** : ✅ Actif
+- **Contexte** : Besoin de classer les chansons par styles, thématiques et sélections multi-tags avec édition en 2 clics, badges pastel écrits en noir, renommage admin et consultation au format playlist.
+- **Décision** : (1) Modèle relationnel dédié `tag` + `lienchansontag` (FK `ON DELETE CASCADE` vers `tag`, sans FK vers `chanson` pour compatibilité avec les bases legacy Top 5 / Canopée ; nettoyage explicite dans `Chanson::delete()`). (2) Palette de 10 teintes pastel déclarées en classes CSS `.tag-color-*` (texte `#1a1a1a`, contraste garanti sur thèmes Canopée et Top 5, zéro `style="..."` inline). (3) Vue playlist virtuelle `playlist_voir.php?tag=<slug>` partageant le template `playlist_voir_view.phtml`.
+- **Options écartées** : Colonne texte CSV (comme `media.tags`) — difficile à renommer/indexer ; création automatique d'une ligne `playlist` en BDD par tag — polluerait `playlist_liste.php` et risquerait la désynchronisation ; `<input type="color">` avec `style="background-color:..."` — interdit par la règle zéro inline style et risqué pour la lisibilité du texte noir.
+- **Impact** : `src/data/database/migrations/007_create_tags_tables.sql`, `src/public/php/tag/`, `src/public/js/chanson_tags.js`, `src/public/js/tag_admin.js`, `chanson_voir`, `playlist_voir`, `playlist_liste`, `chanson_liste`, `styles-communs.css`, `theme-top5.css`.

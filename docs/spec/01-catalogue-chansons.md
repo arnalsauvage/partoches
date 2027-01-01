@@ -12,6 +12,7 @@
 - **RG-06 — Duplication Sélective Admin (`US-086`)** : Réservée à `estAdmin()`. Via la modale `chanson_dupliquer_modal_ajax.php` + `chanson_dupliquer.js` → `chanson_post.php?mode=DUP`, l'admin peut éditer le titre et choisir individuellement (décochés par défaut) les documents (copiés en BDD + disque), strums et liens URL à dupliquer. La copie est publiée (`publication = 1`, `hits = 0`, `datePub = aujourd'hui`).
 - **RG-07 — Playlists Associées sur la Fiche (`US-087`)** : `chanson_voir.php` affiche en grille responsive toutes les playlists contenant la chanson (`ChansonRepository::getPlaylists()`), avec vignette cliquable vers `playlist_voir.php?id={id}`. La section est masquée si la chanson n'appartient à aucune playlist.
 - **RG-08 — Projections SQL Nommées** : `Chanson`, `ChansonRepository` et `ChansonService` utilisent exclusivement des projections de colonnes explicites et `fetch_assoc()` (`ADR-08`).
+- **Tags (`US-096`)** : Voir [`08-tags.md`](./08-tags.md) (`RG-43` → `RG-45`, `RG-47`) pour l'affichage des tags cliquables, l'édition rapide en 2 clics sur `chanson_voir.php` et la purge dans `Chanson::delete()`.
 
 ## Contrats Principaux
 - Pages : `chanson_liste.php`, `chanson_voir.php?id={id}`, `chanson_form.php?id={id}`
