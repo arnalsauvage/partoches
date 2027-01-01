@@ -6,6 +6,7 @@
 
 require_once dirname(__DIR__) . "/lib/configMysql.php";
 require_once "AdminService.php";
+require_once dirname(__DIR__) . "/api/ApiKeyService.php";
 
 // 1. SECURITE
 if (!estAdmin()) {
@@ -15,6 +16,7 @@ if (!estAdmin()) {
 
 global $mysqli; 
 $adminService = new AdminService($mysqli);
+$canManageApiKeys = ApiKeyService::canManageApiKeys();
 
 // 2. ACTIONS AJAX
 if (isset($_POST['action'])) {
@@ -65,6 +67,59 @@ if (isset($_POST['action'])) {
                     'message' => "❌ " . $e->getMessage(),
                 ], JSON_UNESCAPED_UNICODE);
             }
+            break;
+        case 'api_key_list':
+            header('Content-Type: application/json; charset=UTF-8');
+            if (!$canManageApiKeys) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Accès réservé au super-administrateur.'], JSON_UNESCAPED_UNICODE);
+                break;
+            }
+            echo json_encode(['ok' => true, 'keys' => ApiKeyService::listKeys($mysqli)], JSON_UNESCAPED_UNICODE);
+            break;
+        case 'api_key_create':
+            header('Content-Type: application/json; charset=UTF-8');
+            if (!$canManageApiKeys) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Accès réservé au super-administrateur.'], JSON_UNESCAPED_UNICODE);
+                break;
+            }
+            $name = (string)($_POST['name'] ?? '');
+            $rawScopes = $_POST['scopes'] ?? [];
+            $scopes = is_array($rawScopes) ? $rawScopes : array_filter(array_map('trim', explode(',', (string)$rawScopes)));
+            $expiresDays = isset($_POST['expires_days']) ? (int)$_POST['expires_days'] : 0;
+            $expiresAt = ($expiresDays > 0) ? date('Y-m-d H:i:s', strtotime("+{$expiresDays} days")) : null;
+            $res = ApiKeyService::createKey($mysqli, $name, $scopes, (int)($_SESSION['id'] ?? 1), $expiresAt);
+            http_response_code((int)($res['status'] ?? 200));
+            $res['keys'] = ApiKeyService::listKeys($mysqli);
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            break;
+        case 'api_key_toggle':
+            header('Content-Type: application/json; charset=UTF-8');
+            if (!$canManageApiKeys) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Accès réservé au super-administrateur.'], JSON_UNESCAPED_UNICODE);
+                break;
+            }
+            $keyId = (int)($_POST['id'] ?? 0);
+            $isActive = !empty($_POST['is_active']) && $_POST['is_active'] !== '0' && $_POST['is_active'] !== 'false';
+            $res = ApiKeyService::toggleKey($mysqli, $keyId, $isActive);
+            http_response_code((int)($res['status'] ?? 200));
+            $res['keys'] = ApiKeyService::listKeys($mysqli);
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
+            break;
+        case 'api_key_delete':
+            header('Content-Type: application/json; charset=UTF-8');
+            if (!$canManageApiKeys) {
+                http_response_code(403);
+                echo json_encode(['ok' => false, 'error' => 'Accès réservé au super-administrateur.'], JSON_UNESCAPED_UNICODE);
+                break;
+            }
+            $keyId = (int)($_POST['id'] ?? 0);
+            $res = ApiKeyService::deleteKey($mysqli, $keyId);
+            http_response_code((int)($res['status'] ?? 200));
+            $res['keys'] = ApiKeyService::listKeys($mysqli);
+            echo json_encode($res, JSON_UNESCAPED_UNICODE);
             break;
         case 'export_db':
             $filePath = $adminService->exportDatabase();
@@ -190,6 +245,20 @@ $logsPattern = (defined('DATA_DIR') ? DATA_DIR : dirname(__DIR__, 2) . '/data') 
 foreach (glob($logsPattern, GLOB_BRACE) as $l) {
     $b = basename($l); 
     $logLinks .= "<a href='#' class='list-group-item item-log-dj' data-file='$b'>$b</a>";
+}
+
+// Données de l'onglet Clés API (super-admin uniquement)
+$apiKeysList = [];
+$apiScopesCatalog = ApiKeyService::SCOPES;
+$apiPresets = ApiKeyService::PRESETS;
+$urlSiteBase = rtrim(trim((string)($ini_objet->m_valeur('urlSite', 'general') ?? '')), '/');
+if ($urlSiteBase === '') {
+    $urlSiteBase = 'http://localhost:8080';
+}
+$apiV1BaseUrl = $urlSiteBase . '/api/v1';
+$apiOpenApiUrl = '/api/v1/openapi.json';
+if ($canManageApiKeys) {
+    $apiKeysList = ApiKeyService::listKeys($mysqli);
 }
 
 // 4. RENDU

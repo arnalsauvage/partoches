@@ -25,9 +25,9 @@
 - `src/public/php/utilisateur/` : comptes, activation email, Remember Me OWASP (`AuthTokenService`), notations (`note/`).
 - `src/public/php/admin/` : paramétrage (`params.php`), migrations SQL, sauvegardes ZIP/SQL, favicon hors Git, audits (`audit/`).
 - `src/public/php/lib/` : socle (`configMysql.php`, `FichierIni.php`, `html.php`, `Image.php`, `Chiffrement.php`, `utilssi.php`).
-- `src/public/api/` & `src/public/php/api/` : endpoints compagnon (`publish_song.php`, `chanson_meta.php`).
+- `src/public/api/` & `src/public/php/api/` : API REST v1 stateless OpenAPI 3.1 (`v1/index.php`, clés `ptk_*`) & endpoints compagnon (`publish_song.php`, `chanson_meta.php`).
 - `src/public/css/` : Design System Canopée (`styles-communs.css`, `composants-canopee.css`, `params.css`) + thèmes (`theme-top5.css`).
-- `src/data/database/migrations/` : migrations SQL numérotées idempotentes (`000` → `007`).
+- `src/data/database/migrations/` : migrations SQL numérotées idempotentes (`000` → `008`).
 - `scripts/` : outils CLI (`check.php`, `migrate_top5_v1_to_v2.php`).
 - `tests/` & `tests/smoke/` : suite PHPUnit (202 tests) et Smoke Tests + HTML Lint (56 tests).
 

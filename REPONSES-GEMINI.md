@@ -1,5 +1,25 @@
 # 🤠 Réponses & Actions — Django
 
+## Session du 1er Janvier 2027 — `US-097` : Clés API Homelab & API REST v1 OpenAPI 3.1
+
+### 🎯 Demande
+Permettre aux applications du homelab (ex. `crd-to-pdf`) et à des agents IA d'interagir avec Partoches via des clés API gérables par application.
+
+### 🛠️ Actions réalisées
+1. **Spec-First (`docs/spec/09-api-homelab.md`, `SPEC.md`, `04-medias-audio-proxy.md`, `07-admin-multi-assos.md`, `DECISIONS.md` `ADR-12`, `AGENTS.md`)** : passage à 18 tables MariaDB, règles `RG-49` → `RG-56`, arbitrages PO (`A1` scopes granulaires + 3 presets, `A2` API v1 complète, `A3` transition douce legacy, `A4` brouillon par défaut + `songs:delete` + audit NDJSON + rate limit).
+2. **Migration SQL & Socle Stateless** : création et application de `008_create_api_keys_table.sql` (`api_key`, sans FK vers `utilisateur`, vérifiée en BDD locale), ajout de `'api'` dans `src/autoload.php` et `src/public/autoload.php`, support `PARTOCHES_API_STATELESS` dans `utilssi.php`, réécriture `/api/v1/*` + transmission `HTTP_AUTHORIZATION` dans `src/public/.htaccess`.
+3. **Socle Clés API & Garde-fous (`src/public/php/api/`)** : `ApiKeyRepository` (auto-bootstrap idempotent, 100 % requêtes préparées, jamais de `key_hash` exposé hors auth), `ApiKeyService` (format `ptk_<8hex>_<48hex>`, `SHA-256`, 8 scopes, 3 presets, droit super-admin strict `privilege >= 3` ou `loginParam`), `ApiAuthService` (`Bearer` + `X-API-Key`, `hash_equals()`), `ApiAuditLogger` (NDJSON `api_audit.log` sans secret), `ApiRateLimiter` (120 req/min par clé, `flock`).
+4. **API REST v1 & OpenAPI 3.1 (`src/public/api/v1/index.php`)** : `ApiDocumentService` (upload versionné `-v{N}` multipart ou JSON, validation MIME `finfo`, pochette + vignettes WebP, index `media`, protection audio `audio:read`), `ApiCatalogService` (tags, playlists, liens, songbooks lecture — sans `strum.nom` pour compatibilité prod Canopée et `swing` string), `ApiSongService` (CRUD, recherche, `POST /songs/publish` composite atomique), `ApiOpenApiGenerator` (`3.1.0`), `ApiV1Controller`.
+5. **Transition Douce Legacy** : `src/public/api/publish_song.php` et `src/public/php/api/add_youtube_link.php` passés en stateless avec validation prioritaire `ptk_*` (zéro fallback legacy si invalide/révoquée), fallback ENV/`params.ini`, et purge du secret en dur de `add_youtube_link.php`.
+6. **Administration 8e onglet *Clés API*** : `params.php` (4 actions AJAX super-admin), `params_view.phtml` (zéro `<form>` imbriqué, zéro `style="..."` inline), `src/public/js/params_api_keys.js`, styles Canopée (`params.css`) et Top 5 (`theme-top5.css`).
+7. **Qualification déterministe (résultats bruts)** :
+   - `node -c src/public/js/params_api_keys.js` & `params.js` → `NODE_C_OK` (exit 0).
+   - `Select-String 'style="'` sur tous les fichiers créés/modifiés → 0 occurrence.
+   - `docker exec site-partoches composer check` → **100 % PASS** (`201` fichiers PHP/PHTML lintés, `229` tests PHPUnit / `1 464` assertions / `2` skipped pré-existants dont `ApiKeyServiceTest`, `ApiV1Test` et `ApiV1HttpTest`, `60/60` Smoke Tests & HTML Lint / `703` assertions).
+   - `npx cypress run --spec cypress/e2e/19_api_keys_admin.cy.js` → **1/1 PASS (3 s, 0 screenshot d'échec)**.
+
+---
+
 ## Session du 1er Janvier 2027 — `US-096` : Tags catégorisés pastel & Vue Playlist Automatique
 
 ### 🎯 Demande

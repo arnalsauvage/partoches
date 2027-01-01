@@ -21,7 +21,8 @@
 - Médiathèque, lecteur audio pédagogique (`0.5x`–`1.25x`, boucle, ±5s), accès MP3 contrôlé & proxy partenaires.
 - Rythmiques (strums + swing), liens externes (YouTube no-cookie) et atelier Diagrammes.
 - Gestion des comptes (4 niveaux de privilèges), inscription autonome par email, connexion persistante 14j OWASP, notations.
-- Administration 7 onglets (`params.ini`, migrations SQL, sauvegardes ZIP/SQL, favicon hors Git, audits de santé).
+- Administration 8 onglets (`params.ini`, migrations SQL, sauvegardes ZIP/SQL, favicon hors Git, audits de santé, clés API).
+- API REST v1 stateless authentifiée par clés API préfixées SHA-256 (`ptk_*`) avec schéma OpenAPI 3.1 auto-servi (`/api/v1/openapi.json`) pour scripts homelab (`crd-to-pdf`) et IA agentique.
 
 ### Hors-périmètre explicite *(ce que Partoches NE fait PAS)*
 - Pas d'édition temps réel collaborative de partitions (les `.crd` / `.docx` / `.pdf` sont créés hors ligne ou via l'outil compagnon).
@@ -31,7 +32,7 @@
 
 ---
 
-## 2. Modèle de Domaine (17 Tables MariaDB)
+## 2. Modèle de Domaine (18 Tables MariaDB)
 
 | Table | Rôle | Colonnes clés & Invariants |
 |---|---|---|
@@ -52,6 +53,7 @@
 | `noteUtilisateur` | Notes / étoiles | `id`, `idUtilisateur`, `nomObjet`, `idObjet`, `note` |
 | `parametres` | Paramètres BDD | `nom` (PK, ex. `footerHtml`), `valeur` |
 | `migrations` | Suivi migrations SQL | `id`, `version` (nom fichier `.sql`), `date_execution` |
+| `api_key` | Clés API homelab / IA | `id`, `name`, `key_prefix` (UNIQUE), `key_hash` (UNIQUE, SHA-256), `scopes` (JSON), `user_id`, `is_active`, `expires_at`, `last_used_at`, `last_used_ip`, `usage_count`, `created_at` |
 
 ---
 
@@ -78,6 +80,7 @@
 | Utilisateurs, Auth & Notes | [`docs/spec/06-utilisateurs-auth.md`](./docs/spec/06-utilisateurs-auth.md) | `RG-30` → `RG-35` |
 | Admin, Multi-Assos & Migrations | [`docs/spec/07-admin-multi-assos.md`](./docs/spec/07-admin-multi-assos.md) | `RG-36` → `RG-42` |
 | Tags & Playlists Automatiques | [`docs/spec/08-tags.md`](./docs/spec/08-tags.md) | `RG-43` → `RG-48` |
+| Clés API & API REST v1 | [`docs/spec/09-api-homelab.md`](./docs/spec/09-api-homelab.md) | `RG-49` → `RG-56` |
 
 ---
 
@@ -103,4 +106,4 @@
 
 ---
 
-*Dernière synchronisation avec le code : 2026-12-26*
+*Dernière synchronisation avec le code : 2027-01-01*

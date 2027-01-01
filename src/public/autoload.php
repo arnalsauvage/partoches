@@ -41,7 +41,7 @@ $_DOSSIER_LOGS = DATA_DIR . '/logs/';
 // --- ENREGISTREMENT DE L'AUTOLOADER ---
 spl_autoload_register(function ($class) {
     $subDirs = [
-        'chanson', 'document', 'lib', 'liens', 'media', 'navigation', 
+        'api', 'chanson', 'document', 'lib', 'liens', 'media', 'navigation', 
         'note', 'playlist', 'songbook', 'strum', 'tag', 'utilisateur'
     ];
 

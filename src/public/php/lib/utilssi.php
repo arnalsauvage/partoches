@@ -12,7 +12,7 @@ if (!defined('ICONES')) {
     define('ICONES', IMAGES . "/icones/");
 }
 
-if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+if (session_status() === PHP_SESSION_NONE && !headers_sent() && (!defined('PARTOCHES_API_STATELESS') || !PARTOCHES_API_STATELESS)) {
     session_start();
 }
 

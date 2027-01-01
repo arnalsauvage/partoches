@@ -7,6 +7,15 @@ Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Ajouté
+- **Clés API Homelab & API REST v1 OpenAPI 3.1 (`US-097`, `ADR-12`)** :
+  - Migration SQL idempotente `008_create_api_keys_table.sql` (table `api_key`, auto-bootstrap `ApiKeyRepository::ensureSchema()`), clés `ptk_<8hex>_<48hex>` stockées en `key_prefix` + `SHA-256(raw_key)` avec comparaison `hash_equals()` et affichage unique à la création.
+  - 8 scopes granulaires (`catalog:read`, `audio:read`, `songs:write`, `documents:write`, `tags:write`, `playlists:write`, `links:write`, `songs:delete`) + 3 presets 1 clic (*Lecture seule*, *Script / Éditeur*, *Admin complet*).
+  - 8e onglet *Clés API* dans `params.php` réservé au super-admin (`privilege >= 3` ou `loginParam`), gestion AJAX (`params_api_keys.js`), copie clé/curl, révocation/réactivation, zéro `<form>` imbriqué, zéro `style="..."` inline, thèmes Canopée et Top 5.
+  - API REST v1 stateless (`src/public/api/v1/index.php`, `PARTOCHES_API_STATELESS = true`, zéro `session_start()` ni cookie `PHPSESSID`, routage `.htaccess` + transmission `HTTP_AUTHORIZATION`, headers `Authorization: Bearer` et `X-API-Key`).
+  - Découverte IA agentique (`GET /api/v1/openapi.json` public en OpenAPI 3.1.0, `GET /api/v1/ping`) et surface complète : Chansons (`GET`/`POST`/`PATCH`/`DELETE` + `POST /songs/publish` composite atomique), Documents (`GET`/`POST` multipart ou JSON versionné `-v{N}` + `GET /documents/{docId}/download` protégé `audio:read`), Tags, Playlists, Liens externes et Songbooks (lecture).
+  - Garde-fous IA : création en brouillon par défaut (`publication = 0`), suppression verrouillée derrière `songs:delete`, rate limit glissant par clé (`ApiRateLimiter`, 120 req/min, `X-RateLimit-*`, HTTP 429), journal d'audit NDJSON sans secret (`ApiAuditLogger` → `DATA_DIR/logs/api_audit.log`).
+  - Transition douce sur `publish_song.php` et `add_youtube_link.php` (clés `ptk_*` en priorité sans fallback legacy si invalide/révoquée ; purge du secret en dur historique de `add_youtube_link.php`).
+  - Tests : `tests/ApiKeyServiceTest.php`, `tests/ApiV1Test.php`, `tests/ApiV1HttpTest.php` et `cypress/e2e/19_api_keys_admin.cy.js`.
 - **Tags catégorisés pastel & Vue Playlist Automatique (`US-096`, `ADR-11`)** :
   - Migration SQL idempotente `007_create_tags_tables.sql` (tables `tag` et `lienchansontag`, 9 tags pré-installés : `bossa`, `rock`, `slow`, `cœurs brisés`, `queer`, `engagé`, `écolo`, `chanson française`, `bestof2026`).
   - Module SOLID `src/public/php/tag/` (`TagRepository`, `TagService`, `tag_ajax.php`, `tag_liste.php`, `TagListeRenderer`) + scripts JS dédiés (`chanson_tags.js`, `tag_admin.js`).

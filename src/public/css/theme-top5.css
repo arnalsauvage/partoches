@@ -383,3 +383,61 @@ body.theme-top5 .tag-edit-modal-content .close {
     color: var(--t5-blanc);
     opacity: 0.85;
 }
+
+/* --- CLÉS API & API REST v1 (TOP 5) --- */
+body.theme-top5 .api-keys-banner {
+    background-color: var(--t5-surface);
+    border-color: var(--t5-or);
+    color: var(--t5-blanc);
+}
+
+body.theme-top5 .api-keys-banner-info,
+body.theme-top5 .api-keys-banner-meta {
+    color: var(--t5-blanc);
+}
+
+body.theme-top5 .api-preset-btn {
+    background-color: var(--t5-surface);
+    border-color: var(--t5-or);
+    color: var(--t5-or);
+}
+
+body.theme-top5 .api-preset-btn:hover,
+body.theme-top5 .api-preset-btn.active {
+    background-color: var(--t5-rouge);
+    border-color: var(--t5-rouge);
+    color: var(--t5-blanc);
+}
+
+body.theme-top5 .api-scope-item {
+    background-color: var(--t5-surface-alt);
+    border-color: rgba(238, 185, 27, 0.35);
+    color: var(--t5-blanc);
+}
+
+body.theme-top5 .api-scope-item-title {
+    color: var(--t5-or);
+}
+
+body.theme-top5 .api-scope-item-desc,
+body.theme-top5 .api-presets-label,
+body.theme-top5 .api-key-usage-meta {
+    color: #d8d8d8;
+}
+
+body.theme-top5 .api-prefix-code,
+body.theme-top5 .api-scope-badge {
+    background-color: #262626;
+    color: var(--t5-or);
+    border: 1px solid rgba(238, 185, 27, 0.3);
+}
+
+body.theme-top5 .api-key-secret-box {
+    background-color: #241f0b;
+    border-color: var(--t5-or);
+}
+
+body.theme-top5 .api-key-secret-title,
+body.theme-top5 .api-key-secret-note {
+    color: var(--t5-or);
+}

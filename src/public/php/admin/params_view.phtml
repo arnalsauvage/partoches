@@ -23,6 +23,9 @@
             <li class="tab-dj" data-target="dj-logs"><span class="glyphicon glyphicon-list"></span> Logs</li>
             <li class="tab-dj" data-target="dj-diag"><span class="glyphicon glyphicon-wrench"></span> Diagnostic</li>
             <li class="tab-dj" data-target="dj-foot"><span class="glyphicon glyphicon-edit"></span> Footer &amp; Roadbook</li>
+            <?php if (!empty($canManageApiKeys)): ?>
+            <li class="tab-dj" data-target="dj-api-keys"><span class="glyphicon glyphicon-lock"></span> Clés API</li>
+            <?php endif; ?>
         </ul>
 
         <div class="content-django">
@@ -276,6 +279,161 @@
                     <textarea name="footerHtml" rows="10" class="textarea-footer-dj"><?= $footerHtml ?></textarea>
                 </div>
             </div>
+
+            <?php if (!empty($canManageApiKeys)): ?>
+            <!-- 8. ONGLET CLÉS API & API REST v1 (SUPER-ADMIN UNIQUEMENT) -->
+            <div id="dj-api-keys" class="pane-dj" data-api-base="<?= htmlspecialchars($apiV1BaseUrl, ENT_QUOTES, 'UTF-8') ?>">
+                <div class="api-keys-banner">
+                    <div class="api-keys-banner-info">
+                        <strong><span class="glyphicon glyphicon-link"></span> Point d'entrée API REST v1 :</strong>
+                        <code><?= htmlspecialchars($apiV1BaseUrl, ENT_QUOTES, 'UTF-8') ?></code>
+                        <div class="api-keys-banner-meta">
+                            En-têtes acceptés : <code>Authorization: Bearer ptk_...</code> ou <code>X-API-Key: ptk_...</code> · Rate limit : <code>120 req/min</code> · Audit : <code>api_audit.log</code> (onglet Logs).
+                        </div>
+                    </div>
+                    <a href="<?= htmlspecialchars($apiOpenApiUrl, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer" class="btn btn-default btn-sm">
+                        <span class="glyphicon glyphicon-book"></span> Schéma OpenAPI 3.1
+                    </a>
+                </div>
+
+                <div class="section-dj">
+                    <div class="section-dj-title"><span class="glyphicon glyphicon-plus-sign"></span> Générer une nouvelle clé API</div>
+
+                    <div class="api-presets-bar">
+                        <span class="api-presets-label">Presets 1 clic :</span>
+                        <?php foreach ($apiPresets as $presetKey => $preset): ?>
+                            <button type="button" class="api-preset-btn" data-preset="<?= htmlspecialchars($presetKey, ENT_QUOTES, 'UTF-8') ?>" data-scopes="<?= htmlspecialchars((string)json_encode($preset['scopes']), ENT_QUOTES, 'UTF-8') ?>">
+                                <?= htmlspecialchars($preset['label'], ENT_QUOTES, 'UTF-8') ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="api-scopes-grid" id="apiKeyScopesGrid">
+                        <?php foreach ($apiScopesCatalog as $scopeKey => $scopeMeta):
+                            $scopeInputId = 'api-scope-' . str_replace(':', '-', $scopeKey);
+                        ?>
+                            <label class="api-scope-item" for="<?= htmlspecialchars($scopeInputId, ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="checkbox" class="api-scope-checkbox" id="<?= htmlspecialchars($scopeInputId, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($scopeKey, ENT_QUOTES, 'UTF-8') ?>">
+                                <span>
+                                    <span class="api-scope-item-title"><?= htmlspecialchars($scopeMeta['label'], ENT_QUOTES, 'UTF-8') ?> (<code><?= htmlspecialchars($scopeKey, ENT_QUOTES, 'UTF-8') ?></code>)</span>
+                                    <span class="api-scope-item-desc"><?= htmlspecialchars($scopeMeta['description'], ENT_QUOTES, 'UTF-8') ?></span>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <div class="api-key-create-actions">
+                        <div class="form-group-django api-key-create-field">
+                            <label class="label-django" for="apiKeyNameInput">Nom de l'application / script</label>
+                            <input type="text" class="input-django" id="apiKeyNameInput" maxlength="100" placeholder="Ex. crd-to-pdf, Agent IA, n8n...">
+                        </div>
+                        <div class="form-group-django api-key-create-expiry">
+                            <label class="label-django" for="apiKeyExpiresSelect">Expiration</label>
+                            <select class="input-django" id="apiKeyExpiresSelect">
+                                <option value="0">Sans expiration</option>
+                                <option value="30">30 jours</option>
+                                <option value="90">90 jours</option>
+                                <option value="365">1 an</option>
+                            </select>
+                        </div>
+                        <div class="form-group-django">
+                            <button type="button" id="btnCreateApiKey" class="btn-dj btn-dj-primary">
+                                <span class="glyphicon glyphicon-lock"></span> Générer une clé API
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="apiKeySecretBox" class="api-key-secret-box api-key-hidden">
+                        <div class="api-key-secret-title">
+                            <span class="glyphicon glyphicon-warning-sign"></span> Copiez cette clé maintenant : elle ne sera plus jamais affichée.
+                        </div>
+                        <div class="api-key-code-row">
+                            <input type="text" id="apiKeySecretValue" class="input-django api-key-code-input" readonly aria-label="Clé API générée">
+                            <button type="button" id="btnCopyApiKey" class="btn btn-warning btn-sm">
+                                <span class="glyphicon glyphicon-copy"></span> Copier la clé
+                            </button>
+                        </div>
+                        <div class="api-key-code-row">
+                            <input type="text" id="apiKeyCurlValue" class="input-django api-key-code-input" readonly aria-label="Commande curl de test">
+                            <button type="button" id="btnCopyApiCurl" class="btn btn-default btn-sm">
+                                <span class="glyphicon glyphicon-console"></span> Copier curl
+                            </button>
+                        </div>
+                        <p class="api-key-secret-note">
+                            Seul le hash SHA-256 et le préfixe public sont enregistrés en base de données.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="section-dj">
+                    <div class="section-dj-title"><span class="glyphicon glyphicon-list-alt"></span> Clés API configurées</div>
+                    <div class="table-responsive">
+                        <table class="table table-condensed table-striped table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Nom</th>
+                                    <th>Préfixe</th>
+                                    <th>Permissions (scopes)</th>
+                                    <th>Statut</th>
+                                    <th>Utilisation</th>
+                                    <th>Expiration</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="apiKeysTableBody">
+                                <?php if (empty($apiKeysList)): ?>
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted">Aucune clé API configurée pour le moment.</td>
+                                    </tr>
+                                <?php else: ?>
+                                    <?php foreach ($apiKeysList as $keyRow):
+                                        $kId = (int)$keyRow['id'];
+                                        $kStatus = (string)($keyRow['status'] ?? 'active');
+                                        $statusLabel = match ($kStatus) {
+                                            'active'  => 'Active',
+                                            'revoked' => 'Désactivée',
+                                            'expired' => 'Expirée',
+                                            default   => $kStatus,
+                                        };
+                                        $isActive = !empty($keyRow['is_active']);
+                                        $toggleTarget = $isActive ? 0 : 1;
+                                        $toggleLabel = $isActive ? 'Désactiver' : 'Réactiver';
+                                        $lastUsed = !empty($keyRow['last_used_at']) ? (string)$keyRow['last_used_at'] : 'Jamais';
+                                        $expiresTxt = !empty($keyRow['expires_at']) ? (string)$keyRow['expires_at'] : 'Aucune';
+                                    ?>
+                                        <tr>
+                                            <td><strong><?= htmlspecialchars((string)$keyRow['name'], ENT_QUOTES, 'UTF-8') ?></strong></td>
+                                            <td><code class="api-prefix-code"><?= htmlspecialchars((string)$keyRow['key_prefix'], ENT_QUOTES, 'UTF-8') ?>…</code></td>
+                                            <td>
+                                                <div class="api-scope-badges">
+                                                    <?php foreach (($keyRow['scopes'] ?? []) as $sc): ?>
+                                                        <span class="api-scope-badge"><?= htmlspecialchars((string)$sc, ENT_QUOTES, 'UTF-8') ?></span>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </td>
+                                            <td><span class="api-status-badge api-status-badge--<?= htmlspecialchars($kStatus, ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($statusLabel, ENT_QUOTES, 'UTF-8') ?></span></td>
+                                            <td>
+                                                <div><?= (int)$keyRow['usage_count'] ?> appel(s)</div>
+                                                <div class="api-key-usage-meta"><?= htmlspecialchars($lastUsed, ENT_QUOTES, 'UTF-8') ?></div>
+                                            </td>
+                                            <td><?= htmlspecialchars($expiresTxt, ENT_QUOTES, 'UTF-8') ?></td>
+                                            <td class="api-key-actions-cell">
+                                                <button type="button" class="btn btn-xs btn-default btn-toggle-api-key" data-id="<?= $kId ?>" data-active="<?= $toggleTarget ?>">
+                                                    <?= htmlspecialchars($toggleLabel, ENT_QUOTES, 'UTF-8') ?>
+                                                </button>
+                                                <button type="button" class="btn btn-xs btn-danger btn-delete-api-key" data-id="<?= $kId ?>" data-name="<?= htmlspecialchars((string)$keyRow['name'], ENT_QUOTES, 'UTF-8') ?>">
+                                                    Révoquer
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
         </div>
 
         <div class="footer-save-dj">
@@ -287,3 +445,6 @@
 </div>
 
 <script src="../../js/params.js?v=<?= time() ?>"></script>
+<?php if (!empty($canManageApiKeys)): ?>
+<script src="../../js/params_api_keys.js?v=<?= time() ?>"></script>
+<?php endif; ?>

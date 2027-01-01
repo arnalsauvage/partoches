@@ -51,6 +51,15 @@ Header always set X-Content-Type-Options "nosniff"
 # Activation du mod rewrite d'Apache 
 RewriteEngine On
 
+# Transmission du header Authorization vers PHP (CGI / FastCGI / LiteSpeed Hostinger)
+RewriteCond %{HTTP:Authorization} ^(.*)
+RewriteRule .* - [e=HTTP_AUTHORIZATION:%1]
+
+# Routage API REST v1 stateless
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/v1/(.*)$ /api/v1/index.php [QSA,L]
+
 # Réécriture de index.html vers index.php 
 RewriteRule ^index\.html$ /php/songbook/songbook-portfolio.php
 
