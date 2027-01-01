@@ -18,6 +18,7 @@
     },
     "scripts": {
         "check": "php scripts/check.php",
+        "check:db": "php scripts/db_status.php",
         "coverage": "vendor/bin/phpunit --testsuite Unit --coverage-text"
     }
 }

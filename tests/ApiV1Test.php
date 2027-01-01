@@ -120,12 +120,16 @@ class ApiV1Test extends TestCase
 
         $unauth = $this->controller->handleRequest('GET', '/ping');
         $this->assertSame(401, $unauth['status']);
+        $this->assertStringContainsString('no-store', $unauth['headers']['Cache-Control'] ?? '');
+        $this->assertStringNotContainsString('public', $unauth['headers']['Cache-Control'] ?? '');
 
         $key = $this->createTestKey(ApiKeyService::PRESETS['readonly']['scopes']);
         $pingBearer = $this->controller->handleRequest('GET', '/ping', [], null, [], ['HTTP_AUTHORIZATION' => 'Bearer ' . $key]);
         $this->assertSame(200, $pingBearer['status']);
         $this->assertSame('Partoches Test', $pingBearer['body']['instance']['title']);
         $this->assertArrayHasKey('X-RateLimit-Limit', $pingBearer['headers']);
+        $this->assertStringContainsString('no-store', $pingBearer['headers']['Cache-Control'] ?? '');
+        $this->assertStringNotContainsString('public', $pingBearer['headers']['Cache-Control'] ?? '');
 
         $pingHeader = $this->controller->handleRequest('GET', '/ping', [], null, [], ['HTTP_X_API_KEY' => $key]);
         $this->assertSame(200, $pingHeader['status']);

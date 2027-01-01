@@ -50,6 +50,8 @@ if (!empty($response['file']) && is_array($response['file'])) {
     header('Content-Type: ' . $file['mime']);
     header('Content-Disposition: inline; filename="' . str_replace('"', '', basename((string)$file['filename'])) . '"');
     header('Content-Length: ' . (int)$file['size']);
+    header('Cache-Control: private, no-store, no-cache, must-revalidate');
+    header('Pragma: no-cache');
     header('X-Content-Type-Options: nosniff');
     readfile((string)$file['path']);
     exit;

@@ -606,9 +606,13 @@ class ApiV1Controller
 
     private function jsonResponse(int $status, array $body, array $headers = []): array
     {
+        $defaultHeaders = [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+            'Pragma'        => 'no-cache',
+        ];
         return [
             'status'  => $status,
-            'headers' => $headers,
+            'headers' => array_merge($defaultHeaders, $headers),
             'body'    => $body,
             'file'    => null,
         ];

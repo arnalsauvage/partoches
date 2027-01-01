@@ -7,6 +7,19 @@ Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.c
 ## [Unreleased]
 
 ### Ajouté
+- **Golden Tests critiques (`US-092`) & outillage post-rétro** :
+  - `tests/golden/SchemaCompatibilityGoldenTest.php` (18 tables canoniques, détection statique anti-`fetch_row()` et anti-`strum.nom`, migrations `000`→`008` idempotentes).
+  - `tests/golden/MosaicHslGoldenTest.php` (ordres HSL déterministes `rainbow`, `brightness`, `warm_cold`, dimensions 400×400 & 600×600).
+  - `tests/golden/SongbookPdfGoldenTest.php` (couverture PNG + sommaire UTF-8 accentué + import FPDI `2.6.12`).
+  - `scripts/db_status.php` (commande `composer check:db`) et ajout de `nodejs` dans `Dockerfile` (hors Git, avec `rm -rf /var/lib/apt/lists/*`).
+
+### Sécurité
+- **Résolution alertes Dependabot (`US-091`)** : mise à jour `cypress` `^13.17.0` → `^16.7.0` + `npm audit fix` (`0 vulnerabilities`, 7 alertes dont 1 critique résolues) ; mise à jour `setasign/fpdi` `2.6.7` → `2.6.12` (2 alertes FPDI résolues ; 1 alerte moyenne `tecnickcom/tcpdf < 7.0.0` `GHSA-w76r-cf73-c2vx` documentée non exploitable et suivie en `US-098`).
+
+### Corrigé
+- **Hotfix live prod Canopée — `Cache-Control` API v1 & legacy** : ajout de `Cache-Control: no-store, no-cache, must-revalidate, private` et `Pragma: no-cache` sur les réponses JSON et téléchargements (`ApiV1Controller`, `src/public/api/v1/index.php`, `publish_song.php`, `add_youtube_link.php`) pour neutraliser `ExpiresDefault "access plus 2 days"` du `.htaccess`, tout en conservant `public, max-age=300` sur `/api/v1/openapi.json`.
+
+### Ajouté *(précédent)*
 - **Clés API Homelab & API REST v1 OpenAPI 3.1 (`US-097`, `ADR-12`)** :
   - Migration SQL idempotente `008_create_api_keys_table.sql` (table `api_key`, auto-bootstrap `ApiKeyRepository::ensureSchema()`), clés `ptk_<8hex>_<48hex>` stockées en `key_prefix` + `SHA-256(raw_key)` avec comparaison `hash_equals()` et affichage unique à la création.
   - 8 scopes granulaires (`catalog:read`, `audio:read`, `songs:write`, `documents:write`, `tags:write`, `playlists:write`, `links:write`, `songs:delete`) + 3 presets 1 clic (*Lecture seule*, *Script / Éditeur*, *Admin complet*).

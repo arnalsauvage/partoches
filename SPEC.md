@@ -90,7 +90,8 @@
 2. **Styles inline résiduels** : présents dans 41 vues historiques (`audit_orphelins_view.phtml`, `ChansonFormRenderer.php`, `songbook_liste.php`, etc.) → suivi dans `BACKLOG.md` (`#08`).
 3. **Requêtes `real_escape_string` historiques** : subsistent dans certains wrappers anciens (`Utilisateur.php`, `MediaRepository.php`, `LienUrl.php`, `Chanson.php`, `playlist.php`) → suivi dans `BACKLOG.md` (`US-094`).
 4. **Chiffrement réversible `Chiffrement.php`** : conservé pour rétrocompatibilité des comptes existants Top 5 & Canopée (clé statique) ; toute évolution vers `password_hash()` nécessitera une migration transparente à la connexion.
-5. **Vulnérabilités Dependabot** : 0 en prod (`npm audit --omit=dev`), 7 en devDependencies → suivi dans `BACKLOG.md` (`US-091`).
+5. **Vulnérabilités Dependabot (`US-091`)** : **`npm audit` = `0` vulnérabilité** (Cypress `16.7.0` + `npm audit fix`). Côté Composer, `setasign/fpdi` est monté en `v2.6.12` (2 alertes FPDI résolues). Il subsiste **1 alerte moyenne `tecnickcom/tcpdf < 7.0.0`** (`GHSA-w76r-cf73-c2vx` / `PKSA-2q83-1815-s24b`, SSRF via redirections HTTP sur ressources distantes), **non exploitable** ici car `SongbookPdf` ne charge que des fichiers locaux sous `data/` et incompatible avec `setasign/fpdi` `2.6.x` stable (branche `dev-tcpdf-7` uniquement). À réévaluer à la sortie de FPDI compatible TCPDF 7.
+6. **Fallback historique `PublishSongService.php:59`** : conservé pour transition douce tant que `crd-to-pdf` n'a pas basculé sur une clé API `ptk_*` ; à purger après migration.
 
 ---
 
@@ -98,11 +99,12 @@
 
 | Niveau | Outil / Emplacement | Couverture |
 |---|---|---|
-| Syntaxe PHP | `php -l` sur `src/` | Zéro erreur de syntaxe PHP 8.2 |
-| Syntaxe JS | `node -c` sur `src/public/js/*.js` | Zéro `SyntaxError` client |
-| Unitaires & Intégration | `vendor/bin/phpunit tests/` (202 tests) | Modèles, Services, Auth OWASP, Mosaïques, Multi-thèmes, Favicon |
-| Smoke Tests & HTML Lint | `vendor/bin/phpunit tests/smoke/` (56 tests) | Pages critiques HTTP 200 sans erreur PHP ni balise HTML cassée |
-| E2E (optionnel) | Cypress (`cypress/e2e/01..04`) | Auth, inscription, médias, songbooks |
+| Syntaxe PHP | `php -l` sur `src/`, `scripts/`, `tests/` | `205` fichiers PHP/PHTML, zéro erreur |
+| Syntaxe JS | `node -c` sur `src/public/js/*.js` | Zéro `SyntaxError` client (`nodejs` ajouté au `Dockerfile`) |
+| Diagnostic BDD | `composer check:db` (`scripts/db_status.php`) | 18 tables canoniques, migrations `000`→`008`, colonnes critiques, compteur `api_key` |
+| Unitaires, Intégration & Golden | `vendor/bin/phpunit tests/` (`235` tests, dont `tests/golden/`) | Modèles, Services, Auth OWASP, Tags, API v1/OpenAPI, Golden Tests (schéma/anti-`strum.nom`/anti-`fetch_row`, mosaïques HSL, PDF Songbook) |
+| Smoke Tests & HTML Lint | `vendor/bin/phpunit tests/smoke/` (`60` tests) | Pages critiques HTTP 200 sans erreur PHP ni balise HTML cassée |
+| E2E (optionnel) | Cypress `16.7.0` (`cypress/e2e/01..19`) | Auth, inscription, médias, songbooks, tags (`18`), clés API (`19`) |
 
 ---
 

@@ -1,5 +1,34 @@
 # 🤠 Réponses & Actions — Django
 
+## Session du 1er Janvier 2027 (suite) — Plan d'actions post-rétro (`Cache-Control` prod + `US-091` + `US-092` + Outillage)
+
+### 🎯 Demande
+Exécuter le plan d'actions issu de la rétrospective `US-097` : recette live, sécurité Dependabot (`US-091`), Golden Tests (`US-092`) et outillage développeur.
+
+### 🛠️ Actions réalisées
+1. **Recette live prod & Hotfix `Cache-Control`** :
+   - `https://partoches.canopee-musique.fr/api/v1/openapi.json` → `HTTP 200 OK`, OpenAPI `3.1.0` valide, zéro `PHPSESSID`.
+   - `https://partoches.canopee-musique.fr/api/v1/ping` (sans clé) → `HTTP 401 Unauthorized`, zéro `PHPSESSID`, **bug détecté** : `Cache-Control: public, max-age=172800` injecté par `ExpiresDefault` du `.htaccess`.
+   - `https://partoches.top5.re/api/v1/openapi.json` → `HTTP 404` (normal : CI/CD FTP ne déploie que Canopée, suivi en `US-093`).
+   - Correction dans `ApiV1Controller.php`, `src/public/api/v1/index.php`, `publish_song.php` et `add_youtube_link.php` (`no-store, no-cache, must-revalidate, private` + `Pragma: no-cache`, exception `public, max-age=300` préservée sur `/openapi.json`), vérifiée dans `ApiV1Test` et `ApiV1HttpTest`.
+2. **Sécurité Dependabot (`US-091`)** :
+   - `npm install --save-dev cypress@^16.7.0 && npm audit fix` → **`found 0 vulnerabilities`** (7 vulnérabilités dont 1 critique `cross-spawn` résolues).
+   - `composer update setasign/fpdi` (installé en `root` dans Docker car `www-data` n'avait pas les droits `chmod` sur le bind-mount) → `setasign/fpdi` `v2.6.7` → **`v2.6.12`** (2 alertes FPDI résolues).
+   - `composer audit` → **1 seule alerte moyenne restante** (`tecnickcom/tcpdf < 7.0.0`, `PKSA-2q83-1815-s24b` / `GHSA-w76r-cf73-c2vx`, SSRF via redirections HTTP), non exploitable ici (`SongbookPdf` ne charge que des fichiers locaux dans `data/`) et bloquée en `6.x` par la compatibilité FPDI `2.6.x` (suivie en `US-098`).
+3. **Golden Tests critiques (`US-092`)** :
+   - `tests/golden/SchemaCompatibilityGoldenTest.php` (18 tables canoniques, interdiction statique `fetch_row()` et `strum.nom`, migrations `000`→`008` idempotentes).
+   - `tests/golden/MosaicHslGoldenTest.php` (ordres HSL déterministes `rainbow`, `brightness`, `warm_cold`, dimensions JPEG `400×400` et `600×600`).
+   - `tests/golden/SongbookPdfGoldenTest.php` (couverture PNG + sommaire UTF-8 accentué + import FPDI `2.6.12`).
+4. **Outillage développeur** : `scripts/db_status.php` (renommé depuis `check_db.php` pour éviter la règle `.gitignore` `scripts/check_*.php`, commande `composer check:db`) et ajout de `nodejs` + nettoyage apt dans `Dockerfile` (hors Git).
+   - Note honnête sur `db_status.php` en local : 18/18 tables présentes, `0` clé API de test, mais `000_align_legacy_schema.sql` est signalée en attente (base Docker créée avant `000`, exit `1`).
+5. **Résultats bruts vérifiés** :
+   - `docker exec site-partoches composer check` → **100 % PASS** (`205` fichiers PHP/PHTML lintés, `235` tests PHPUnit / `1 684` assertions / `2` skipped pré-existants, `60/60` Smoke Tests & HTML Lint / `703` assertions).
+   - `npm audit` → **`found 0 vulnerabilities`**.
+   - `docker exec site-partoches composer audit` → `1` advisory moyenne (`tecnickcom/tcpdf < 7.0.0`).
+   - `npx cypress run --spec "cypress/e2e/18_tags_workflow.cy.js,cypress/e2e/19_api_keys_admin.cy.js"` → **5/5 PASS (13 s, Cypress 16.7.0, 0 screenshot d'échec)**.
+
+---
+
 ## Session du 1er Janvier 2027 — `US-097` : Clés API Homelab & API REST v1 OpenAPI 3.1
 
 ### 🎯 Demande

@@ -68,7 +68,15 @@ class ApiV1HttpTest extends TestCase
         $this->assertSame(200, $openApi['status'], 'Réponse OpenAPI brute : ' . $openApi['body']);
         $decodedOpenApi = json_decode($openApi['body'], true);
         $this->assertSame('3.1.0', $decodedOpenApi['openapi'] ?? null);
+        $this->assertHeaderContains($openApi['headers'], 'Cache-Control', 'public');
         $this->assertNoSessionCookie($openApi['headers']);
+
+        // 1b. Ping non authentifié : 401 avec Cache-Control no-store (jamais public)
+        $pingUnauth = $this->httpRequest('http://127.0.0.1/api/v1/ping');
+        $this->assertSame(401, $pingUnauth['status']);
+        $this->assertHeaderContains($pingUnauth['headers'], 'Cache-Control', 'no-store');
+        $this->assertHeaderNotContains($pingUnauth['headers'], 'Cache-Control', 'public');
+        $this->assertNoSessionCookie($pingUnauth['headers']);
 
         // 2. Clé créée en BDD : Bearer et X-API-Key transmis correctement via Apache
         $created = ApiKeyService::createKey($this->db, 'HTTP Test ' . uniqid(), ['catalog:read'], 1);
@@ -78,6 +86,8 @@ class ApiV1HttpTest extends TestCase
 
         $pingBearer = $this->httpRequest('http://127.0.0.1/api/v1/ping', ['Authorization: Bearer ' . $rawKey]);
         $this->assertSame(200, $pingBearer['status'], 'Réponse ping Bearer : ' . $pingBearer['body']);
+        $this->assertHeaderContains($pingBearer['headers'], 'Cache-Control', 'no-store');
+        $this->assertHeaderNotContains($pingBearer['headers'], 'Cache-Control', 'public');
         $this->assertNoSessionCookie($pingBearer['headers']);
 
         $pingXKey = $this->httpRequest('http://127.0.0.1/api/v1/ping', ['X-API-Key: ' . $rawKey]);
@@ -106,5 +116,31 @@ class ApiV1HttpTest extends TestCase
                 $this->assertStringNotContainsStringIgnoringCase('PHPSESSID', $header, 'Réponse API stateless ne doit pas émettre PHPSESSID');
             }
         }
+    }
+
+    private function findHeaderValues(array $headers, string $name): array
+    {
+        $values = [];
+        $prefix = strtolower($name) . ':';
+        foreach ($headers as $header) {
+            if (str_starts_with(strtolower($header), $prefix)) {
+                $values[] = trim(substr($header, strlen($prefix)));
+            }
+        }
+        return $values;
+    }
+
+    private function assertHeaderContains(array $headers, string $name, string $needle): void
+    {
+        $values = $this->findHeaderValues($headers, $name);
+        $this->assertNotEmpty($values, "En-tête {$name} absent. En-têtes reçus : " . implode(' | ', $headers));
+        $combined = implode(', ', $values);
+        $this->assertStringContainsStringIgnoringCase($needle, $combined, "En-tête {$name} = '{$combined}' ne contient pas '{$needle}'");
+    }
+
+    private function assertHeaderNotContains(array $headers, string $name, string $needle): void
+    {
+        $combined = implode(', ', $this->findHeaderValues($headers, $name));
+        $this->assertStringNotContainsStringIgnoringCase($needle, $combined, "En-tête {$name} = '{$combined}' ne doit pas contenir '{$needle}'");
     }
 }
