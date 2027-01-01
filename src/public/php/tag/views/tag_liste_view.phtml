@@ -1,0 +1,217 @@
+<?php
+/**
+ * VUE : tag_liste_view.phtml
+ * Exploration par catégorie, création rapide (éditeur) et gestion/renommage (admin) — US-096.
+ * ZÉRO attribut style="..." inline.
+ */
+$defaultCatCreate = $categories[1] ?? ($categories[0] ?? 'Thème');
+$defaultColCreate = $defaultColors[$defaultCatCreate] ?? 'rose';
+?>
+<div id="tag-admin-page"
+     class="container tag-page-container"
+     data-ajax-url="tag_ajax.php"
+     data-can-edit="<?= !empty($canEditTags) ? '1' : '0' ?>"
+     data-can-admin="<?= !empty($canAdminTags) ? '1' : '0' ?>"
+     data-default-colors="<?= htmlspecialchars(json_encode($defaultColors, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>"
+     data-auto-edit-id="<?= (int)($editTagId ?? 0) ?>">
+    <div class="starter-template">
+        <div class="row">
+            <div class="col-xs-12 text-left mb-15">
+                <a href="../chanson/chanson_liste.php" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-music"></i> Chansons</a>
+                <a href="../playlist/playlist_liste.php" class="btn btn-default btn-sm"><i class="glyphicon glyphicon-list-alt"></i> Playlists</a>
+            </div>
+        </div>
+
+        <h1 class="tag-page-title">
+            <i class="glyphicon glyphicon-tags" aria-hidden="true"></i> Tags
+            <span class="badge tag-total-badge"><?= (int)$totalTags ?></span>
+        </h1>
+        <p class="text-muted tag-page-subtitle">Cliquez sur un tag pour afficher toutes les chansons associées au format playlist automatique.</p>
+
+        <?php if (!empty($canEditTags)): ?>
+            <div class="well tag-create-well text-left">
+                <h2 class="tag-create-title"><i class="glyphicon glyphicon-plus" aria-hidden="true"></i> Créer un nouveau tag</h2>
+                <form id="form-admin-create-tag" class="tag-create-form" autocomplete="off">
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <div class="form-group">
+                                <label for="create-tag-nom">Nom du tag</label>
+                                <input type="text" id="create-tag-nom" name="nom" class="form-control" maxlength="80" placeholder="Ex : acoustique, duo, bestof2027..." required>
+                            </div>
+                        </div>
+                        <div class="col-sm-3">
+                            <div class="form-group">
+                                <label for="create-tag-categorie">Catégorie</label>
+                                <select id="create-tag-categorie" name="categorie" class="form-control">
+                                    <?php foreach ($categories as $catName):
+                                        $catEsc = htmlspecialchars($catName, ENT_QUOTES, 'UTF-8');
+                                    ?>
+                                        <option value="<?= $catEsc ?>" <?= ($catName === $defaultCatCreate) ? 'selected' : '' ?>><?= $catEsc ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>Aperçu</label>
+                                <div class="tag-preview-slot">
+                                    <span id="create-tag-preview" class="tag-pill-static <?= TagService::getColorClass($defaultColCreate) ?>">Nouveau tag</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="create-tag-couleur" name="couleur" value="<?= htmlspecialchars($defaultColCreate, ENT_QUOTES, 'UTF-8') ?>">
+                    <div class="tag-create-footer">
+                        <div id="create-tag-swatches" class="tag-swatch-row" role="group" aria-label="Choisir une couleur pastel">
+                            <span class="tag-swatch-label">Couleur pastel :</span>
+                            <?php foreach ($palette as $colorKey => $colorMeta):
+                                $cKeyEsc = htmlspecialchars($colorKey, ENT_QUOTES, 'UTF-8');
+                                $cLabelEsc = htmlspecialchars($colorMeta['label'], ENT_QUOTES, 'UTF-8');
+                                $isActive = ($colorKey === $defaultColCreate);
+                            ?>
+                                <button type="button"
+                                        class="tag-swatch-btn tag-color-<?= $cKeyEsc ?> <?= $isActive ? 'active' : '' ?>"
+                                        data-color="<?= $cKeyEsc ?>"
+                                        title="<?= $cLabelEsc ?>"
+                                        aria-label="Couleur <?= $cLabelEsc ?>"
+                                        aria-pressed="<?= $isActive ? 'true' : 'false' ?>">Aa</button>
+                            <?php endforeach; ?>
+                        </div>
+                        <button type="submit" id="btn-admin-create-tag" class="btn btn-primary">
+                            <i class="glyphicon glyphicon-ok" aria-hidden="true"></i> Créer le tag
+                        </button>
+                    </div>
+                </form>
+            </div>
+        <?php endif; ?>
+
+        <div class="row tag-categories-grid text-left">
+            <?php foreach ($categories as $catName):
+                $catTags = $groupedTags[$catName] ?? [];
+                $catEsc = htmlspecialchars($catName, ENT_QUOTES, 'UTF-8');
+            ?>
+                <div class="col-md-4 col-sm-12">
+                    <div class="well tag-category-card">
+                        <div class="tag-category-header">
+                            <h2 class="tag-category-title"><?= $catEsc ?></h2>
+                            <span class="badge"><?= count($catTags) ?></span>
+                        </div>
+                        <?php if (empty($catTags)): ?>
+                            <p class="text-muted small">Aucun tag dans cette catégorie.</p>
+                        <?php else: ?>
+                            <ul class="tag-admin-list">
+                                <?php foreach ($catTags as $t):
+                                    $tId = (int)$t['id'];
+                                    $tNomEsc = htmlspecialchars($t['nom'], ENT_QUOTES, 'UTF-8');
+                                    $tSlugUrl = urlencode($t['slug']);
+                                    $tColorClass = TagService::getColorClass($t['couleur']);
+                                    $tCount = (int)$t['nb_chansons'];
+                                ?>
+                                    <li class="tag-admin-item">
+                                        <a href="../playlist/playlist_voir.php?tag=<?= $tSlugUrl ?>"
+                                           class="tag-cloud-btn <?= $tColorClass ?>"
+                                           title="Voir les chansons avec le tag « <?= $tNomEsc ?> »">
+                                            <span class="tag-cloud-name"><?= $tNomEsc ?></span>
+                                            <span class="tag-cloud-count"><?= $tCount ?></span>
+                                        </a>
+                                        <?php if (!empty($canAdminTags)): ?>
+                                            <div class="tag-admin-actions">
+                                                <button type="button"
+                                                        class="btn btn-xs btn-default btn-edit-tag"
+                                                        data-tag-id="<?= $tId ?>"
+                                                        data-tag-name="<?= $tNomEsc ?>"
+                                                        data-tag-category="<?= $catEsc ?>"
+                                                        data-tag-color="<?= htmlspecialchars($t['couleur'], ENT_QUOTES, 'UTF-8') ?>"
+                                                        title="Renommer / modifier « <?= $tNomEsc ?> »"
+                                                        aria-label="Modifier le tag <?= $tNomEsc ?>">
+                                                    <i class="glyphicon glyphicon-pencil" aria-hidden="true"></i>
+                                                </button>
+                                                <button type="button"
+                                                        class="btn btn-xs btn-danger btn-delete-tag"
+                                                        data-tag-id="<?= $tId ?>"
+                                                        data-tag-name="<?= $tNomEsc ?>"
+                                                        data-tag-count="<?= $tCount ?>"
+                                                        title="Supprimer « <?= $tNomEsc ?> »"
+                                                        aria-label="Supprimer le tag <?= $tNomEsc ?>">
+                                                    <i class="glyphicon glyphicon-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
+                                        <?php endif; ?>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
+
+<?php if (!empty($canAdminTags)): ?>
+<div id="editTagModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="editTagModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content tag-edit-modal-content">
+            <form id="form-edit-tag" autocomplete="off">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fermer">&times;</button>
+                    <h4 class="modal-title" id="editTagModalLabel"><i class="glyphicon glyphicon-pencil" aria-hidden="true"></i> Renommer / Modifier le tag</h4>
+                </div>
+                <div class="modal-body text-left">
+                    <input type="hidden" id="edit-tag-id" name="id" value="">
+                    <input type="hidden" id="edit-tag-couleur" name="couleur" value="ciel">
+
+                    <div class="form-group">
+                        <label for="edit-tag-nom">Nom du tag</label>
+                        <input type="text" id="edit-tag-nom" name="nom" class="form-control" maxlength="80" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-tag-categorie">Catégorie</label>
+                        <select id="edit-tag-categorie" name="categorie" class="form-control">
+                            <?php foreach ($categories as $catName):
+                                $catEsc = htmlspecialchars($catName, ENT_QUOTES, 'UTF-8');
+                            ?>
+                                <option value="<?= $catEsc ?>"><?= $catEsc ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Couleur pastel (texte noir)</label>
+                        <div id="edit-tag-swatches" class="tag-swatch-row" role="group" aria-label="Modifier la couleur pastel">
+                            <?php foreach ($palette as $colorKey => $colorMeta):
+                                $cKeyEsc = htmlspecialchars($colorKey, ENT_QUOTES, 'UTF-8');
+                                $cLabelEsc = htmlspecialchars($colorMeta['label'], ENT_QUOTES, 'UTF-8');
+                            ?>
+                                <button type="button"
+                                        class="tag-swatch-btn tag-color-<?= $cKeyEsc ?>"
+                                        data-color="<?= $cKeyEsc ?>"
+                                        title="<?= $cLabelEsc ?>"
+                                        aria-label="Couleur <?= $cLabelEsc ?>"
+                                        aria-pressed="false">Aa</button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Aperçu</label>
+                        <div class="tag-preview-slot">
+                            <span id="edit-tag-preview" class="tag-pill-static tag-color-ciel">Aperçu</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
+                    <button type="submit" id="btn-save-edit-tag" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<?php if (!empty($canEditTags) || !empty($canAdminTags)): ?>
+<script src="../../js/tag_admin.js"></script>
+<?php endif; ?>

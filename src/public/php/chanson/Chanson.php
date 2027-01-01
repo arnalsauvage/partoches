@@ -216,6 +216,9 @@ class Chanson
     {
         $db = $_SESSION[self::MYSQL];
         $db->query("DELETE FROM chanson WHERE id = " . $this->_id);
+        if (class_exists('TagRepository')) {
+            TagRepository::detachAllFromChanson((int)$this->_id);
+        }
         if (class_exists('Document')) {
             $res = Document::chercheDocumentsTableId("chanson", $this->_id);
             while ($row = $res->fetch_assoc()) {

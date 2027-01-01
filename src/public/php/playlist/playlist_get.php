@@ -32,6 +32,7 @@ if ($ftype == 1) {
     if (!empty($_POST['dyn_tempo'])) $criteresArr['tempo_famille'] = $_POST['dyn_tempo'];
     if (!empty($_POST['dyn_saison'])) $criteresArr['saison'] = $_POST['dyn_saison'];
     if (!empty($_POST['dyn_strum'])) $criteresArr['idStrum'] = $_POST['dyn_strum'];
+    if (!empty($_POST['dyn_tag']) && is_numeric($_POST['dyn_tag'])) $criteresArr['id_tag'] = (int)$_POST['dyn_tag'];
 }
 $fcriteres = json_encode($criteresArr);
 

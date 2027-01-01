@@ -42,7 +42,7 @@ $_DOSSIER_LOGS = DATA_DIR . '/logs/';
 spl_autoload_register(function ($class) {
     $subDirs = [
         'chanson', 'document', 'lib', 'liens', 'media', 'navigation', 
-        'note', 'playlist', 'songbook', 'strum', 'utilisateur'
+        'note', 'playlist', 'songbook', 'strum', 'tag', 'utilisateur'
     ];
 
     foreach ($subDirs as $dir) {

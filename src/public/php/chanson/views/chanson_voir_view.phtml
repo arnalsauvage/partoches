@@ -38,6 +38,158 @@
                     <a href="<?= $urlBase ?>pulsation&amp;valFiltre=<?= urlencode($chanson->getPulsation()) ?>" class="label label-warning badge-tech"><i class="glyphicon <?= ($chanson->getPulsation() === 'ternaire') ? 'glyphicon-refresh' : 'glyphicon-option-vertical' ?>"></i> <?= $chanson->getPulsation() ?></a>
                 </div>
 
+                <!-- Tags (US-096) -->
+                <?php
+                    $tagsList = $tags ?? [];
+                    $availableTagsList = $availableTags ?? [];
+                    $canEditTagsFlag = !empty($canEditTags);
+                    $canAdminTagsFlag = !empty($canAdminTags);
+                    $categoriesList = $tagCategories ?? (class_exists('TagService') ? TagService::CATEGORIES : []);
+                    $paletteMap = $tagPalette ?? (class_exists('TagService') ? TagService::PASTEL_PALETTE : []);
+                    $defaultColorsMap = $tagDefaultColors ?? (class_exists('TagService') ? TagService::CATEGORY_DEFAULT_COLORS : []);
+                    $defaultCatQuick = $categoriesList[1] ?? ($categoriesList[0] ?? 'Thème');
+                    $defaultColQuick = $defaultColorsMap[$defaultCatQuick] ?? 'rose';
+                    $availableGrouped = class_exists('TagService')
+                        ? TagService::groupTagsByCategory($availableTagsList, true)
+                        : [];
+                ?>
+                <?php if (!empty($tagsList) || $canEditTagsFlag): ?>
+                    <div id="chanson-tags-section"
+                         class="chanson-tags-section"
+                         data-chanson-id="<?= (int)$id ?>"
+                         data-ajax-url="../tag/tag_ajax.php"
+                         data-playlist-url="../playlist/playlist_voir.php?tag="
+                         data-can-edit="<?= $canEditTagsFlag ? '1' : '0' ?>"
+                         data-default-colors="<?= htmlspecialchars(json_encode($defaultColorsMap, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
+                        <span class="chanson-tags-label"><i class="glyphicon glyphicon-tags" aria-hidden="true"></i> Tags :</span>
+                        <div id="chanson-tags-list" class="chanson-tags-list">
+                            <?php foreach ($tagsList as $t):
+                                $tagId = (int)$t['id'];
+                                $tagNom = htmlspecialchars($t['nom'], ENT_QUOTES, 'UTF-8');
+                                $tagSlug = htmlspecialchars($t['slug'], ENT_QUOTES, 'UTF-8');
+                                $tagCat = htmlspecialchars($t['categorie'], ENT_QUOTES, 'UTF-8');
+                                $tagColor = htmlspecialchars($t['couleur'], ENT_QUOTES, 'UTF-8');
+                                $tagColorClass = class_exists('TagService') ? TagService::getColorClass($t['couleur']) : 'tag-color-ciel';
+                            ?>
+                                <span class="tag-pill-wrapper <?= $tagColorClass ?>"
+                                      data-tag-id="<?= $tagId ?>"
+                                      data-tag-name="<?= $tagNom ?>"
+                                      data-tag-slug="<?= $tagSlug ?>"
+                                      data-tag-category="<?= $tagCat ?>"
+                                      data-tag-color="<?= $tagColor ?>">
+                                    <a href="../playlist/playlist_voir.php?tag=<?= urlencode($t['slug']) ?>"
+                                       class="tag-pill-link"
+                                       title="Voir toutes les chansons avec le tag « <?= $tagNom ?> » (<?= $tagCat ?>)"><?= $tagNom ?></a>
+                                    <?php if ($canEditTagsFlag): ?>
+                                        <button type="button"
+                                                class="tag-pill-remove"
+                                                data-tag-id="<?= $tagId ?>"
+                                                data-tag-name="<?= $tagNom ?>"
+                                                title="Retirer le tag « <?= $tagNom ?> »"
+                                                aria-label="Retirer le tag <?= $tagNom ?>">&times;</button>
+                                    <?php endif; ?>
+                                </span>
+                            <?php endforeach; ?>
+                            <?php if ($canEditTagsFlag): ?>
+                                <span id="chanson-tags-empty" class="text-muted small <?= empty($tagsList) ? '' : 'tag-picker-hidden' ?>">Aucun tag</span>
+                            <?php endif; ?>
+                        </div>
+
+                        <?php if ($canEditTagsFlag): ?>
+                            <div class="chanson-tags-controls">
+                                <button type="button"
+                                        id="btn-open-tag-picker"
+                                        class="btn btn-xs btn-default tag-add-trigger"
+                                        aria-expanded="false"
+                                        aria-controls="tag-picker-panel">
+                                    <i class="glyphicon glyphicon-plus" aria-hidden="true"></i> Ajouter un tag
+                                </button>
+                                <a href="../tag/tag_liste.php" class="btn btn-xs btn-link tag-manage-link">
+                                    <i class="glyphicon glyphicon-cog" aria-hidden="true"></i> <?= $canAdminTagsFlag ? 'Gérer les tags' : 'Tous les tags' ?>
+                                </a>
+                            </div>
+
+                            <div id="tag-picker-panel" class="tag-picker-panel tag-picker-hidden" role="region" aria-label="Sélection des tags">
+                                <div class="tag-picker-header">
+                                    <strong>Choisir un tag à poser</strong>
+                                    <button type="button" id="btn-close-tag-picker" class="tag-picker-close" aria-label="Fermer le panneau">&times;</button>
+                                </div>
+
+                                <div id="tag-picker-groups" class="tag-picker-groups">
+                                    <?php foreach ($categoriesList as $catName):
+                                        $catTags = $availableGrouped[$catName] ?? [];
+                                        $catEsc = htmlspecialchars($catName, ENT_QUOTES, 'UTF-8');
+                                    ?>
+                                        <div class="tag-picker-group <?= empty($catTags) ? 'tag-picker-hidden' : '' ?>"
+                                             data-category-group="<?= $catEsc ?>">
+                                            <div class="tag-picker-group-title"><?= $catEsc ?></div>
+                                            <div class="tag-picker-group-buttons">
+                                                <?php foreach ($catTags as $at):
+                                                    $atId = (int)$at['id'];
+                                                    $atNom = htmlspecialchars($at['nom'], ENT_QUOTES, 'UTF-8');
+                                                    $atSlug = htmlspecialchars($at['slug'], ENT_QUOTES, 'UTF-8');
+                                                    $atColor = htmlspecialchars($at['couleur'], ENT_QUOTES, 'UTF-8');
+                                                    $atColorClass = class_exists('TagService') ? TagService::getColorClass($at['couleur']) : 'tag-color-ciel';
+                                                ?>
+                                                    <button type="button"
+                                                            class="tag-picker-btn <?= $atColorClass ?>"
+                                                            data-tag-id="<?= $atId ?>"
+                                                            data-tag-name="<?= $atNom ?>"
+                                                            data-tag-slug="<?= $atSlug ?>"
+                                                            data-tag-category="<?= $catEsc ?>"
+                                                            data-tag-color="<?= $atColor ?>"><?= $atNom ?></button>
+                                                <?php endforeach; ?>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                    <p id="tag-picker-empty" class="text-muted small <?= empty($availableTagsList) ? '' : 'tag-picker-hidden' ?>">
+                                        Tous les tags existants sont déjà posés sur cette chanson.
+                                    </p>
+                                </div>
+
+                                <form id="form-create-tag-quick" class="tag-quick-create-form" autocomplete="off">
+                                    <div class="tag-quick-create-title">Créer un nouveau tag à la volée</div>
+                                    <div class="tag-quick-create-row">
+                                        <input type="text"
+                                               id="quick-tag-name"
+                                               name="nom"
+                                               class="form-control input-sm tag-quick-input"
+                                               maxlength="80"
+                                               placeholder="Ex : acoustique, été2027..."
+                                               required>
+                                        <select id="quick-tag-category" name="categorie" class="form-control input-sm tag-quick-select">
+                                            <?php foreach ($categoriesList as $catName):
+                                                $catEsc = htmlspecialchars($catName, ENT_QUOTES, 'UTF-8');
+                                            ?>
+                                                <option value="<?= $catEsc ?>" <?= ($catName === $defaultCatQuick) ? 'selected' : '' ?>><?= $catEsc ?></option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                        <button type="submit" id="btn-create-attach-tag" class="btn btn-sm btn-primary tag-quick-submit">
+                                            Créer &amp; ajouter
+                                        </button>
+                                    </div>
+                                    <input type="hidden" id="quick-tag-color" name="couleur" value="<?= htmlspecialchars($defaultColQuick, ENT_QUOTES, 'UTF-8') ?>">
+                                    <div id="quick-tag-swatches" class="tag-swatch-row" role="group" aria-label="Couleur pastel du tag">
+                                        <span class="tag-swatch-label">Couleur :</span>
+                                        <?php foreach ($paletteMap as $colorKey => $colorMeta):
+                                            $cKeyEsc = htmlspecialchars($colorKey, ENT_QUOTES, 'UTF-8');
+                                            $cLabelEsc = htmlspecialchars($colorMeta['label'], ENT_QUOTES, 'UTF-8');
+                                            $isActive = ($colorKey === $defaultColQuick);
+                                        ?>
+                                            <button type="button"
+                                                    class="tag-swatch-btn tag-color-<?= $cKeyEsc ?> <?= $isActive ? 'active' : '' ?>"
+                                                    data-color="<?= $cKeyEsc ?>"
+                                                    title="<?= $cLabelEsc ?>"
+                                                    aria-label="Couleur <?= $cLabelEsc ?>"
+                                                    aria-pressed="<?= $isActive ? 'true' : 'false' ?>">Aa</button>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </form>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
                 <div class="action-bar">
                     <a href="https://www.youtube.com/results?search_query=<?= urlencode($chanson->getNom().' '.$chanson->getInterprete()) ?>" target="_blank" class="action-item" title="Sur YouTube"><img src="../../images/icones/youtube.png" class="action-icon" alt="YT"></a>
                     <a href="https://fr.wikipedia.org/w/index.php?search=<?= urlencode($chanson->getNom().' '.$chanson->getInterprete()) ?>" target="_blank" class="action-item" title="Sur Wikipedia"><img src="../../images/icones/wikipedia.png" class="action-icon" alt="W"></a>
@@ -266,6 +418,7 @@
   </div></div></div>
 </div>
 
+<script src="../../js/chanson_tags.js"></script>
 <script>
     function copyUrlToClipboard() {
         const dummy = document.createElement('input');

@@ -61,6 +61,26 @@ class ChansonService
         // 6. Playlists associées
         $playlists = ChansonRepository::getPlaylists($id);
 
+        // 7. Tags associés & disponibles (US-096)
+        $tags = [];
+        $availableTags = [];
+        $canEditTags = false;
+        $canAdminTags = false;
+        $tagCategories = [];
+        $tagPalette = [];
+        $tagDefaultColors = [];
+        if (class_exists('TagRepository') && class_exists('TagService')) {
+            $tags = TagRepository::findByChanson($id);
+            $canEditTags = TagService::canEditTags();
+            $canAdminTags = TagService::canAdminTags();
+            if ($canEditTags) {
+                $availableTags = TagRepository::findAvailableForChanson($id);
+            }
+            $tagCategories = TagService::CATEGORIES;
+            $tagPalette = TagService::PASTEL_PALETTE;
+            $tagDefaultColors = TagService::CATEGORY_DEFAULT_COLORS;
+        }
+
         return [
             'chanson' => $chanson,
             'id' => $id,
@@ -74,6 +94,13 @@ class ChansonService
             'liens' => $liens,
             'songbooks' => $songbooks,
             'playlists' => $playlists,
+            'tags' => $tags,
+            'availableTags' => $availableTags,
+            'canEditTags' => $canEditTags,
+            'canAdminTags' => $canAdminTags,
+            'tagCategories' => $tagCategories,
+            'tagPalette' => $tagPalette,
+            'tagDefaultColors' => $tagDefaultColors,
             'tempoInfo' => self::getTempoInfo($chanson->getTempo())
         ];
     }

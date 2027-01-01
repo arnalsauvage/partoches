@@ -224,40 +224,58 @@ function getMorceauxPlaylist($idPlaylist, $tri = 'ordre')
     $orderBy = $sortMap[$tri] ?? 'c.nom ASC';
 
     // Si la playlist est dynamique
-    $type = $donnee['type'] ?? $donnee[7] ?? 0;
-    if ($type == 1 || $type == 'dynamique') {
+    $type = $donnee['type'] ?? 0;
+    if ($type == 1 || $type === 'dynamique') {
         // Le tri par "ordre" n'existe pas en dynamique, on bascule sur le nom
         if ($tri === 'ordre') $orderBy = 'c.nom ASC';
         
-        $criteresStr = $donnee['criteres'] ?? $donnee[8] ?? "[]";
+        $criteresStr = (string)($donnee['criteres'] ?? "[]");
         $criteres = json_decode($criteresStr, true);
         $conditions = ["1=1"]; // Condition de base
         $jointures = "";
 
+        if (!aDroits((int)($GLOBALS['PRIVILEGE_EDITEUR'] ?? 2))) {
+            $conditions[] = "c.publication = 1";
+        }
+
         if (!empty($criteres)) {
             // Filtre par Tonalité
             if (!empty($criteres['tonalite'])) {
-                $conditions[] = "tonalite = '" . $db->real_escape_string($criteres['tonalite']) . "'";
+                $conditions[] = "c.tonalite = '" . $db->real_escape_string($criteres['tonalite']) . "'";
             }
             // Filtre par Tempo (Famille)
             if (!empty($criteres['tempo_famille'])) {
-                $conditions[] = "tempo_famille = '" . $db->real_escape_string($criteres['tempo_famille']) . "'";
+                $conditions[] = match ($criteres['tempo_famille']) {
+                    'Largo'    => 'c.tempo < 60',
+                    'Adagio'   => 'c.tempo BETWEEN 60 AND 75',
+                    'Andante'  => 'c.tempo BETWEEN 76 AND 107',
+                    'Moderato' => 'c.tempo BETWEEN 108 AND 119',
+                    'Allegro'  => 'c.tempo BETWEEN 120 AND 155',
+                    'Vivace'   => 'c.tempo BETWEEN 156 AND 175',
+                    'Presto'   => 'c.tempo >= 176',
+                    default    => '1=1',
+                };
             }
             // Filtre par Strum
             if (!empty($criteres['idStrum'])) {
-                $jointures .= " INNER JOIN lienstrumchanson lsc ON c.id = lsc.id_chanson ";
-                $conditions[] = "lsc.id_strum = " . (int)$criteres['idStrum'];
+                $jointures .= " INNER JOIN lienstrumchanson lsc ON c.id = lsc.idChanson ";
+                $conditions[] = "lsc.idStrum = " . (int)$criteres['idStrum'];
+            }
+            // Filtre par Tag (US-096)
+            if (!empty($criteres['id_tag'])) {
+                $jointures .= " INNER JOIN lienchansontag lct ON c.id = lct.id_chanson ";
+                $conditions[] = "lct.id_tag = " . (int)$criteres['id_tag'];
             }
             // Filtre par Saison Musicale (01/08 au 31/07)
             if (!empty($criteres['saison'])) {
                 $anneeStart = (int)$criteres['saison'];
                 $dateStart = "$anneeStart-08-01";
                 $dateEnd = ($anneeStart + 1) . "-07-31";
-                $conditions[] = "datePub BETWEEN '$dateStart' AND '$dateEnd'";
+                $conditions[] = "c.datePub BETWEEN '$dateStart' AND '$dateEnd'";
             }
         }
 
-        $sql = "SELECT c.id, c.nom, c.interprete, c.annee, c.tempo, c.mesure, c.pulsation, c.datePub, c.idUser, c.hits, c.tonalite, c.cover, c.publication, c.tonalite_originale FROM chanson c $jointures WHERE " . implode(" AND ", $conditions) . " ORDER BY $orderBy";
+        $sql = "SELECT DISTINCT c.id, c.nom, c.interprete, c.annee, c.tempo, c.mesure, c.pulsation, c.datePub, c.idUser, c.hits, c.tonalite, c.cover, c.publication, c.tonalite_originale FROM chanson c $jointures WHERE " . implode(" AND ", $conditions) . " ORDER BY $orderBy";
         return $db->query($sql);
     } 
     

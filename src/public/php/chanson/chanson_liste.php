@@ -202,6 +202,7 @@ $contenuHtml .= "  <div class='col-sm-8'>";
 if (aDroits($GLOBALS["PRIVILEGE_MEMBRE"])) {
     $contenuHtml .= "    <a href='$chansonForm' class='btn btn-primary'><span class='glyphicon glyphicon-plus'></span> Ajouter une chanson</a>\n";
 }
+$contenuHtml .= "    <a href='../tag/tag_liste.php' class='btn btn-default'><span class='glyphicon glyphicon-tags'></span> Tags</a>\n";
 $contenuHtml .= "  </div>";
 $contenuHtml .= "  <div class='col-sm-4 text-right'>";
 $contenuHtml .= "    <div class='btn-group' role='group' aria-label='Type de vue'>";

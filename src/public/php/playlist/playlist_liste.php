@@ -8,6 +8,8 @@ require_once __DIR__ . "/../lib/utilssi.php";
 $pasDeMenu = true;
 require_once __DIR__ . "/../navigation/menu.php";
 require_once __DIR__ . "/../playlist/playlist.php";
+require_once __DIR__ . "/../tag/TagRepository.php";
+require_once __DIR__ . "/../tag/TagService.php";
 
 echo envoieHead("Playlists", "../../css/styles-communs.css");
 echo $MENU_HTML;
@@ -26,6 +28,28 @@ $critereRecherche = ($recherche != "") ? "%$recherche%" : "%";
 // --- RÉCUPÉRATION DES DONNÉES ---
 $resultat = cherchePlaylists("nom", $critereRecherche, $tri, $ordreAsc);
 
+// --- EXPLORATION PAR TAGS (US-096) ---
+$tagsExplorer = TagRepository::findAllWithCounts(TagService::shouldFilterPublishedOnly());
+$tagsExplorerHtml = "";
+if (!empty($tagsExplorer)) {
+    $pillsHtml = "";
+    foreach ($tagsExplorer as $tagItem) {
+        $tNom = htmlspecialchars($tagItem['nom'], ENT_QUOTES, 'UTF-8');
+        $tSlug = urlencode($tagItem['slug']);
+        $tColorClass = TagService::getColorClass($tagItem['couleur']);
+        $tCount = (int)$tagItem['nb_chansons'];
+        $pillsHtml .= "<a href='playlist_voir.php?tag=$tSlug' class='tag-cloud-btn $tColorClass' title='Playlist automatique : $tNom'><span class='tag-cloud-name'>$tNom</span><span class='tag-cloud-count'>$tCount</span></a>";
+    }
+    $tagsExplorerHtml = "
+        <div class='well tag-explorer-bar text-left'>
+            <div class='tag-explorer-header'>
+                <strong class='tag-explorer-title'><i class='glyphicon glyphicon-tags' aria-hidden='true'></i> Explorer par Tags</strong>
+                <a href='../tag/tag_liste.php' class='btn btn-xs btn-default'>Tous les tags</a>
+            </div>
+            <div class='tag-explorer-list'>$pillsHtml</div>
+        </div>";
+}
+
 // --- CONSTRUCTION DU CONTENU HTML ---
 $html = "
 <div class='container'>
@@ -33,6 +57,8 @@ $html = "
         <h1 class='playlist-list-header'>
             <i class='glyphicon glyphicon-list-alt'></i> Playlists
         </h1>
+
+        $tagsExplorerHtml
 
         <!-- BARRE D'OUTILS -->
         <div class='well playlist-toolbar-well'>
