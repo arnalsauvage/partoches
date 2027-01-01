@@ -1,5 +1,21 @@
 # 🤠 Réponses & Actions — Django
 
+## Session du 1er Janvier 2027 — `US-096` : Tags catégorisés pastel & Vue Playlist Automatique
+
+### 🎯 Demande
+Ajouter un système de tags multi-valeurs sur les chansons (styles, thèmes, sélections), affichés sur la fiche chanson en badges pastel écrits en noir, avec ajout en 2 clics (+ création à la volée), retrait au survol avec confirmation, choix de couleur pastel, renommage/édition/suppression par l'admin, 9 tags pré-installés, et vue playlist automatique au clic sur un tag.
+
+### 🛠️ Actions réalisées
+1. **Spec-First (`SPEC.md`, `docs/spec/08-tags.md`, `01`, `03`, `DECISIONS.md` `ADR-11`, `AGENTS.md`)** : passage à 17 tables MariaDB, règles `RG-43` → `RG-48`, arbitrages consignés (`1A`, `2B`, `3`, `4A`, droits Admin `>= 3`).
+2. **Migration SQL & Autoloaders** : création et application de `007_create_tags_tables.sql` (`tag` + `lienchansontag`, sans FK vers `chanson` pour compatibilité legacy, 9 tags initiaux pré-installés), ajout de `'tag'` dans `src/autoload.php` et `src/public/autoload.php`.
+3. **Module SOLID `src/public/php/tag/`** : `TagRepository.php` (100 % requêtes préparées), `TagService.php` (slug UTF-8, palette 10 couleurs pastel, séparation stricte `canEditTags` ≥ 2 vs `canAdminTags` ≥ 3), `tag_ajax.php` (JSON UTF-8 tamponné), `tag_liste.php`, `TagListeRenderer.php`, `views/tag_liste_view.phtml`, `src/public/js/tag_admin.js`.
+4. **Fiche Chanson (`chanson_voir`)** : affichage des tags pastel cliquables + panneau « + Ajouter un tag » (2 clics + création rapide + pastilles couleur) + croix de suppression au survol (et visible sur tactile) avec confirmation (`src/public/js/chanson_tags.js`). Purge des liaisons dans `Chanson::delete()`.
+5. **Vue Playlist Automatique & Intégration Catalogue** : extraction unifiée de `src/public/php/playlist/views/playlist_voir_view.phtml`, support `?tag=<slug>` dans `playlist_voir.php` (mini-mosaïque 2×2, tris, respect `RG-01`), critère `id_tag` dans les playlists dynamiques (`playlist_form_view.phtml`, `playlist_get.php`, `playlist.php`), barre *Explorer par Tags* sur `playlist_liste.php`, bouton *Tags* sur `chanson_liste.php`.
+6. **Design System Canopée & Top 5** : 10 classes `.tag-color-*` (texte noir `#1a1a1a`, zéro `style="..."` inline) dans `styles-communs.css` + déclinaison sombre/or/rouge dans `theme-top5.css`.
+7. **Qualification déterministe** : `tests/TagServiceTest.php` (6 tests, 100 assertions) + 2 routes ajoutées à `SongbookSmokeTest.php`. `node -c` OK sur les 2 fichiers JS. `docker exec site-partoches composer check` **100 % PASS** (186 fichiers PHP/PHTML lintés, 217 tests PHPUnit / 1 276 assertions / 2 skipped pré-existants, 60 Smoke Tests & HTML Lint / 684 assertions).
+
+---
+
 ## Session du 27 Décembre 2026 (suite) — Songbook du moment Top 5 & Fix Erreur 500 `pdf.php`
 
 ### 🎯 Demande
