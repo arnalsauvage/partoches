@@ -133,6 +133,13 @@ CREATE TABLE IF NOT EXISTS `lienurl` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `migrations` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `version` varchar(255) NOT NULL,
+  `date_execution` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Données initiales pour les tests unitaires
 INSERT IGNORE INTO `chanson` (`id`, `nom`, `interprete`, `annee`, `idUser`, `tempo`, `mesure`, `pulsation`, `datePub`, `hits`, `tonalite`, `tonalite_originale`, `cover`, `publication`) 
 VALUES (1955, 'Haere Mai', 'Traditionnel', 1955, 1, 120, '4/4', 'noire', '2022-03-25', 0, 'C', 'C', 'cover.jpg', 1);
