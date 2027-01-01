@@ -23,5 +23,5 @@
 - Pages : `src/public/php/tag/tag_liste.php`, `src/public/php/playlist/playlist_voir.php?tag=<slug>`
 - AJAX : `src/public/php/tag/tag_ajax.php` (`action: list|attach|detach|create|update|delete`)
 - JS : `src/public/js/chanson_tags.js`, `src/public/js/tag_admin.js`
-- Migration : `src/data/database/migrations/007_create_tags_tables.sql`
+- Migration : `src/data/database/migrations/007_create_tags_tables.sql` (+ auto-bootstrap idempotent `TagRepository::ensureSchema()` pour déploiement FTP zéro coupure)
 - Tests : `tests/TagServiceTest.php`, `tests/TagFunctionalTest.php`, `tests/smoke/SongbookSmokeTest.php`, `tests/smoke/HtmlLintTest.php`, `cypress/e2e/18_tags_workflow.cy.js`

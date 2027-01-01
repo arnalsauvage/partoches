@@ -15,10 +15,108 @@ class TagRepository
         'bpm'   => 'c.tempo DESC',
     ];
 
+    private static bool $schemaChecked = false;
+
+    public static function resetSchemaCache(): void
+    {
+        self::$schemaChecked = false;
+    }
+
+    /**
+     * Auto-bootstrap idempotent des tables `tag` et `lienchansontag` (aligné sur migration 007).
+     * Garantit zéro erreur 500 lors d'un déploiement FTP avant passage manuel de la migration SQL.
+     */
+    public static function ensureSchema(?mysqli $db = null): bool
+    {
+        if (self::$schemaChecked) {
+            return true;
+        }
+        $conn = $db ?? ($_SESSION['mysql'] ?? null);
+        if (!($conn instanceof mysqli)) {
+            return false;
+        }
+
+        try {
+            $resTag = $conn->query("SHOW TABLES LIKE 'tag'");
+            $hasTag = ($resTag && $resTag->num_rows > 0);
+            $resLink = $conn->query("SHOW TABLES LIKE 'lienchansontag'");
+            $hasLink = ($resLink && $resLink->num_rows > 0);
+
+            if (!$hasTag || !$hasLink) {
+                $conn->query("CREATE TABLE IF NOT EXISTS `tag` (
+                    `id` INT(11) NOT NULL AUTO_INCREMENT,
+                    `nom` VARCHAR(80) NOT NULL,
+                    `slug` VARCHAR(100) NOT NULL,
+                    `categorie` VARCHAR(50) NOT NULL DEFAULT 'Thème',
+                    `couleur` VARCHAR(30) NOT NULL DEFAULT 'ciel',
+                    `date_creation` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (`id`),
+                    UNIQUE KEY `uniq_tag_slug` (`slug`),
+                    KEY `idx_tag_categorie` (`categorie`),
+                    KEY `idx_tag_nom` (`nom`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+                $conn->query("CREATE TABLE IF NOT EXISTS `lienchansontag` (
+                    `id` INT(11) NOT NULL AUTO_INCREMENT,
+                    `id_chanson` INT(11) NOT NULL,
+                    `id_tag` INT(11) NOT NULL,
+                    `date_ajout` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (`id`),
+                    UNIQUE KEY `uniq_chanson_tag` (`id_chanson`, `id_tag`),
+                    KEY `idx_lct_chanson` (`id_chanson`),
+                    KEY `idx_lct_tag` (`id_tag`),
+                    CONSTRAINT `fk_lct_tag` FOREIGN KEY (`id_tag`) REFERENCES `tag` (`id`) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+                $conn->query("INSERT IGNORE INTO `tag` (`nom`, `slug`, `categorie`, `couleur`) VALUES
+                    ('bossa', 'bossa', 'Style', 'menthe'),
+                    ('rock', 'rock', 'Style', 'corail'),
+                    ('slow', 'slow', 'Style', 'lavande'),
+                    ('cœurs brisés', 'coeurs-brises', 'Thème', 'rose'),
+                    ('queer', 'queer', 'Thème', 'lilas'),
+                    ('engagé', 'engage', 'Thème', 'peche'),
+                    ('écolo', 'ecolo', 'Thème', 'pistache'),
+                    ('chanson française', 'chanson-francaise', 'Thème', 'ciel'),
+                    ('bestof2026', 'bestof2026', 'Sélection', 'citron')");
+
+                $resMigTable = $conn->query("SHOW TABLES LIKE 'migrations'");
+                if ($resMigTable && $resMigTable->num_rows > 0) {
+                    $migName = '007_create_tags_tables.sql';
+                    $stmtCheck = $conn->prepare("SELECT id FROM migrations WHERE version = ? LIMIT 1");
+                    if ($stmtCheck) {
+                        $stmtCheck->bind_param('s', $migName);
+                        $stmtCheck->execute();
+                        $resMig = $stmtCheck->get_result();
+                        $existsMig = ($resMig && $resMig->num_rows > 0);
+                        $stmtCheck->close();
+                        if (!$existsMig) {
+                            $stmtIns = $conn->prepare("INSERT INTO migrations (version) VALUES (?)");
+                            if ($stmtIns) {
+                                $stmtIns->bind_param('s', $migName);
+                                $stmtIns->execute();
+                                $stmtIns->close();
+                            }
+                        }
+                    }
+                }
+            }
+
+            self::$schemaChecked = true;
+            return true;
+        } catch (\Throwable $e) {
+            error_log('TagRepository::ensureSchema : ' . $e->getMessage());
+            return false;
+        }
+    }
+
     private static function getDb(): ?mysqli
     {
         $db = $_SESSION['mysql'] ?? null;
-        return ($db instanceof mysqli) ? $db : null;
+        if (!($db instanceof mysqli)) {
+            return null;
+        }
+        self::ensureSchema($db);
+        return $db;
     }
 
     /**

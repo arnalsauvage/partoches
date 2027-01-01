@@ -115,6 +115,25 @@ class TagServiceTest extends TestCase
         }
     }
 
+    public function testEnsureSchemaIsIdempotent(): void
+    {
+        TagRepository::resetSchemaCache();
+        $this->assertTrue(TagRepository::ensureSchema());
+        $this->assertTrue(TagRepository::ensureSchema());
+
+        $expectedSlugs = [
+            'bossa', 'rock', 'slow',
+            'coeurs-brises', 'queer', 'engage', 'ecolo', 'chanson-francaise',
+            'bestof2026',
+        ];
+        foreach ($expectedSlugs as $slug) {
+            $this->assertNotNull(TagRepository::findBySlug($slug), "Tag manquant après ensureSchema() : $slug");
+        }
+        $db = $_SESSION['mysql'];
+        $res = $db->query("SELECT slug, COUNT(*) AS nb FROM tag GROUP BY slug HAVING nb > 1");
+        $this->assertSame(0, $res ? $res->num_rows : -1, 'Aucun doublon de slug ne doit exister.');
+    }
+
     public function testCreateUpdateCollisionAndDeleteTag(): void
     {
         $suffix = (string)time() . mt_rand(10, 99);
