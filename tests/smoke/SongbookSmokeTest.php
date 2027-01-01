@@ -58,6 +58,8 @@ class SongbookSmokeTest extends TestCase
             'Strums' => ['/php/strum/strum_liste.php', []],
             'Liens' => ['/php/liens/lienurl_liste.php', []],
             'Playlists' => ['/php/playlist/playlist_liste.php', []],
+            'Tags (Liste)' => ['/php/tag/tag_liste.php', []],
+            'Playlist Auto Tag (bossa)' => ['/php/playlist/playlist_voir.php', ['tag' => 'bossa']],
             'Utilisateurs' => ['/php/utilisateur/utilisateur_liste.php', []],
             'Inscription' => ['/php/utilisateur/utilisateur_inscription.php', []],
             'Documents' => ['/php/document/documents_voir.php', []],
