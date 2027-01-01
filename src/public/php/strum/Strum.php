@@ -81,7 +81,7 @@ class Strum
     public function chercheStrumParId(int $id): bool
     {
         $db = $_SESSION[self::MYSQL];
-        $maRequete = "SELECT id, unite, longueur, strum, nom, description, swing FROM strum WHERE id = ?";
+        $maRequete = "SELECT id, unite, longueur, strum, description, swing FROM strum WHERE id = ?";
         $stmt = $db->prepare($maRequete);
         $stmt->bind_param("i", $id);
         $stmt->execute();
@@ -225,7 +225,7 @@ class Strum
     public function chercheStrumParChaine(string $chaine): bool
     {
         $db = $_SESSION[self::MYSQL];
-        $maRequete = "SELECT id, unite, longueur, strum, nom, description, swing FROM strum WHERE BINARY strum = ? LIMIT 1";
+        $maRequete = "SELECT id, unite, longueur, strum, description, swing FROM strum WHERE BINARY strum = ? LIMIT 1";
         $stmt = $db->prepare($maRequete);
         $stmt->bind_param("s", $chaine);
         $stmt->execute();

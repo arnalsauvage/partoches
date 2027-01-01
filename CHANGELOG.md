@@ -28,6 +28,9 @@ Le format de ce fichier s'appuie sur [Keep a Changelog](https://keepachangelog.c
 ### Modifié
 - Éradication des 8 derniers `SELECT *` métier (`Document.php`, `Strum.php`, `playlist.php`) au profit de projections de colonnes nommées (`ADR-08`).
 
+### Corrigé
+- **Hotfix production Canopée (`Strum.php`)** : retrait de la colonne inutilisée `nom` dans les projections `SELECT` de `Strum::chercheStrumParId()` et `Strum::chercheStrumParChaine()` (provoquait `Unknown column 'nom' in 'SELECT'` sur `chanson_voir.php` lorsque la table `strum` ne possède pas de colonne `nom`).
+
 ---
 
 ## [2.5.0] — 2026-12-26
